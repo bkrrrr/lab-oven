@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm test
+      - run: node bin/oven.js --help
+
+  # a new version in package.json goes to npm
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # npm's trusted publishing (this workflow, no token); the very first version is published by hand
+      - name: Publish when the version is new
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "lab-oven@$version" version >/dev/null 2>&1; then echo "lab-oven@$version is on npm already"; exit 0; fi
+          npm publish --access public

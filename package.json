@@ -1,0 +1,37 @@
+{
+  "name": "lab-oven",
+  "version": "0.1.1",
+  "description": "oven: put your project in, it comes out done. Run, test, deploy and look after your projects on your own oven: a Linux machine with Docker and Traefik, over ssh.",
+  "type": "module",
+  "bin": {
+    "oven": "bin/oven.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "server",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:setup": "test/setup-vm.sh"
+  },
+  "keywords": [
+    "oven",
+    "docker",
+    "traefik",
+    "ssh",
+    "homelab",
+    "remote",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bkrrrr/lab-oven.git"
+  },
+  "license": "MIT"
+}

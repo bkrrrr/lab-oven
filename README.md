@@ -1,0 +1,121 @@
+# lab-oven
+
+`oven run npm test` is `npm test`, on your own oven. An oven is a Linux machine of yours with Docker and Traefik,
+reached over ssh. Your project goes into a fresh container on it, with your uncommitted changes. You see the output as it comes, the exit code is yours, and the test results come
+back. Apps get a real https name.
+
+```sh
+npm i -g lab-oven
+oven init          # the oven's ssh login and domain, then a check
+```
+
+Needs Node 26, `ssh` and `tar`. The oven needs Docker and Traefik; `oven setup` builds one (below).
+
+## Use
+
+```sh
+oven run npm test                  # any npm script: oven run npm run e2e
+oven up shop                       # npm start at https://shop.<domain>
+oven up shop:5173 -- npm run dev -- --host
+oven down shop
+oven deploy                        # a compose stack (see Deploy)
+```
+
+No config. oven works out from the project:
+
+- **what goes:** the files git would commit, uncommitted changes included. A folder in an npm workspace takes
+  the whole workspace along and installs at its root, as npm does here (`--folder`: only this folder).
+- **the image:** Playwright's for the installed version when the project uses Playwright, else `node:26-slim`.
+- **Electron:** a virtual display, and its binary unpacked so it also starts on old CPUs.
+- **the results:** `test-results`, `playwright-report`, `blob-report` and `coverage` come back into your folder.
+
+A test that needs a server starts it itself (Playwright's `webServer`, or a small script), so it runs the same
+here and on the oven. Apps listen on `0.0.0.0` and `$PORT`.
+
+| Option of run | |
+|---|---|
+| `--image <name>` | another image (`DEV_IMAGE` works too) |
+| `--folder` | only this folder, not its npm workspace |
+| `--install auto\|none\|"<cmd>"` | auto: `npm ci`, else `npm install` |
+| `--get <path>` | copy something else out of the container (into `.oven/runs/<id>/`) |
+| `--keep` | keep the container for `oven sh` and `oven debug` |
+| `--env K=V`, `--timeout 20m`, `--xvfb`, `--electron` | |
+
+## The oven
+
+```sh
+oven status          # load, memory, disk; every container with its age and its URL's answer
+oven logs shop -f    # --since 10m, --tail 200
+oven sh shop         # a shell in it; oven exec shop -- ls /app
+oven debug shop      # why it is not running: exit code, out of memory, restarts, last logs
+oven clean           # left over runs, old images and build cache; --all: apps and stacks too
+oven reboot          # restarts apps and stacks; --oven: the oven itself
+oven reset           # back to the clean snapshot
+oven doctor          # ssh, Docker, Traefik, DNS, certificate
+```
+
+## Deploy
+
+The one thing that needs a config: which compose stack goes to the oven. In `oven.config.json` next to
+`package.json` (or `"oven"` in it):
+
+```json
+{ "deploy": { "stack": "shop", "dir": ".", "urls": ["https://shop.dev.example.com/"] } }
+```
+
+`oven deploy` sends `dir` to the oven, runs `docker compose up -d --build` and waits until the URLs answer.
+`oven help deploy` shows the rest (`prepare` here first, `before` on the oven).
+
+## Tell your coding agent
+
+oven itself needs no config, but your coding agent has to be told to use it, or it runs `npm test` on your
+laptop. That goes where every agent looks: the project's `CLAUDE.md` and `AGENTS.md`.
+
+```sh
+oven agent           # in the project: writes the block below into CLAUDE.md and AGENTS.md
+oven agent -g        # for every project: into ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, ~/.gemini/GEMINI.md
+```
+
+It writes into the files that exist (`CLAUDE.md` when neither does), between two markers: running it again
+replaces only that block, so a newer oven updates it. It lists the project's own test scripts, and `oven deploy`
+when the project has one. `-g` writes the general version into the global file of each agent installed here (Claude
+Code, Codex, Gemini CLI; AGENTS.md itself has no global place). `--print` only shows it:
+
+```md
+## Oven
+Run tests and servers with oven, not here. oven sends this project (uncommitted changes too) to a fresh
+container on the oven, streams the output and keeps the exit code.
+- `oven run npm test`, `oven run npm run <script>`: npm on the oven; test-results etc. come back here
+- `oven up <name>[:port] -- <command>`: an app at https://<name>.<domain>; `oven down <name>` removes it
+- `oven logs <name>`, `oven debug <name>` when something is wrong; `oven status`, `oven clean`
+Apps listen on 0.0.0.0 and $PORT. A test that needs a server starts it itself (Playwright's webServer).
+```
+
+## Setting up an oven
+
+Any Ubuntu Server you can ssh to with sudo:
+
+```sh
+oven setup admin@192.168.1.142
+```
+
+It asks for the oven's IP, the domain, your DNS provider's keys (OVH) for the certificate, and optionally a
+GitHub runner token, then builds:
+
+- `dev`, the oven: its own IP on your network, Docker, and Traefik with a wildcard certificate;
+- `ci`, a GitHub Actions runner that reaches the internet but not your network;
+- a `clean` snapshot of both, for `oven reset`.
+
+Then the oven is yours (config and your ssh key). Running it again repairs or completes a server.
+`--only check|runner|traefik|key|snapshot` does one part, `--answers lab.env` answers from a file.
+
+An old Mac laptop as the server: `oven server` writes an installer that turns it into one.
+
+## Development
+
+`npm test` runs the unit tests. `npm run test:setup` runs `oven setup` on a fresh Ubuntu VM and then uses the
+new oven; CI does this when the setup changes.
+
+## License
+
+[MIT](LICENSE)

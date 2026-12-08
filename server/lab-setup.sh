@@ -1,0 +1,282 @@
+#!/bin/bash
+# lab-setup.sh - turns a fresh Ubuntu Server into an isolated lab:
+#   host : only LXD (system containers). Nothing else runs here.
+#   ci   : GitHub Actions runner + Docker. Jobs get root/sudo INSIDE ci only.
+#          Own network + firewall: internet yes, your home network no.
+#   dev  : the oven: Docker for your apps, with its own IP on your home network,
+#          Traefik routes https://<name>.$DOMAIN with a Let's Encrypt wildcard cert (OVH DNS).
+#
+# Run on the server:  sudo bash lab-setup.sh [step]      (safe to re-run; finished parts are skipped)
+# Or from your Mac:   oven setup user@server [--only step]
+# Steps: all (default), check (read-only, no sudo needed), runner, traefik, key, snapshot.
+# Answers come from $LAB_ENV (default /opt/lab/lab.env; then it runs unattended), else it asks;
+# settings without secrets are kept in /opt/lab/lab.conf for the next run.
+set -euo pipefail
+STEP=${1:-${LAB_ONLY:-all}}
+LAB_ENV=${LAB_ENV:-/opt/lab/lab.env}
+[ -f /opt/lab/lab.conf ] && . /opt/lab/lab.conf      # settings kept from an earlier run
+[ -f "$LAB_ENV" ] && . "$LAB_ENV"
+
+# ---- settings (lab.env overrides) -------------------------------------------
+RUNNER_NAME=${RUNNER_NAME:-lab}      # name + label of the GitHub runner
+IMAGE=${IMAGE:-ubuntu:26.04}         # OS inside the containers
+MEM=${MEM:-10GiB}                    # memory cap per container (shared, not reserved)
+# DEV_IP (dev's address, outside your router's DHCP range) and DOMAIN (apps become <name>.$DOMAIN) are asked
+# DEV_SSH_KEY: a public key for ubuntu@dev (oven setup sends yours)
+# -----------------------------------------------------------------------------
+
+step() { echo; echo "==> $*"; }
+exists() { lxc info "$1" >/dev/null 2>&1; }
+ask() {   # ask VAR "question" [default] - only if VAR is empty
+  [ -n "${!1:-}" ] && return
+  [ -t 0 ] || { [ -n "${3:-}" ] && { printf -v "$1" '%s' "$3"; return; }; echo "ERROR: $1 missing in $LAB_ENV"; exit 1; }
+  local answer
+  read -rp "$2${3:+ [$3]}: " answer
+  printf -v "$1" '%s' "${answer:-${3:-}}"
+  [ -n "${!1}" ] || { echo "ERROR: $1 is needed"; exit 1; }
+}
+ask_secret() {   # the same without showing what you type
+  [ -n "${!1:-}" ] && return
+  [ -t 0 ] || { echo "ERROR: $1 missing in $LAB_ENV"; exit 1; }
+  local answer
+  read -rsp "$2: " answer; echo
+  printf -v "$1" '%s' "$answer"
+  [ -n "${!1}" ] || { echo "ERROR: $1 is needed"; exit 1; }
+}
+runner_registered() { exists ci && lxc exec ci -- test -f /home/runner/actions-runner/.runner; }
+traefik_configured() { exists dev && lxc exec dev -- test -s /opt/traefik/.env; }
+
+setup_key() {   # the given public key may log in as ubuntu@dev (oven then needs no password)
+  [ -n "${DEV_SSH_KEY:-}" ] || return 0
+  exists dev || { echo "ERROR: no container dev yet"; exit 1; }
+  lxc exec dev -- su ubuntu -c "mkdir -p ~/.ssh && chmod 700 ~/.ssh && touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+  printf '%s\n' "$DEV_SSH_KEY" | lxc exec dev -- su ubuntu -c 'k=$(cat); grep -qxF "$k" ~/.ssh/authorized_keys || printf "%s\n" "$k" >> ~/.ssh/authorized_keys'
+  echo "ssh key added for ubuntu@dev"
+}
+
+# ---- check: what is there (read-only; the lxd group is enough) ------------------
+check() {
+  local ok=0
+  DEV_IP=${DEV_IP:-$(lxc config device get dev eth0 ipv4.address 2>/dev/null || true)}
+  DOMAIN=${DOMAIN:-$(lxc exec dev -- sed -n 's/^DOMAIN=//p' /opt/traefik/.env 2>/dev/null || true)}
+  say() { if [ "$1" = yes ]; then echo "✓ $2"; else echo "✗ $2"; ok=1; fi; }
+  say "$(command -v lxc >/dev/null && echo yes || echo no)" "LXD installed"
+  command -v lxc >/dev/null || return 1
+  say "$(exists ci && echo yes || echo no)" "container ci $(lxc list ci -f csv -c s 2>/dev/null)"
+  say "$(runner_registered && echo yes || echo no)" "GitHub runner registered in ci"
+  say "$(exists dev && echo yes || echo no)" "container dev $(lxc list dev -f csv -c s 2>/dev/null) ${DEV_IP:-}"
+  say "$(exists dev && lxc exec dev -- docker info >/dev/null 2>&1 && echo yes || echo no)" "Docker in dev"
+  say "$(traefik_configured && echo yes || echo no)" "Traefik configured in dev ${DOMAIN:-}"
+  say "$(exists dev && lxc exec dev -- sh -c 'docker ps --filter ancestor=traefik:v3 -q | grep -q .' 2>/dev/null && echo yes || echo no)" "Traefik running"
+  for c in ci dev; do
+    say "$(exists $c && lxc query "/1.0/instances/$c/snapshots" 2>/dev/null | grep -q '/clean"' && echo yes || echo no)" "snapshot $c/clean"
+  done
+  return $ok
+}
+if [ "$STEP" = check ]; then check; exit $?; fi
+if [ "$STEP" = key ]; then setup_key; exit $?; fi      # the lxd group is enough
+
+[ "$(id -u)" -eq 0 ] || { echo "Run with: sudo bash $0 $STEP"; exit 1; }
+ADMIN=${ADMIN_USER:-${SUDO_USER:-}}
+[ -n "$ADMIN" ] || { echo "Set ADMIN_USER in lab.env or run via sudo"; exit 1; }
+CT_OPTS=(-c security.nesting=true -c security.syscalls.intercept.mknod=true
+         -c security.syscalls.intercept.setxattr=true -c limits.memory=$MEM)
+ROUTE=$(ip route get 1.1.1.1)
+PARENT=$(awk '{for(i=1;i<NF;i++) if($i=="dev"){print $(i+1); exit}}' <<<"$ROUTE")   # Wi-Fi or Ethernet
+GW=$(awk '{for(i=1;i<NF;i++) if($i=="via"){print $(i+1); exit}}' <<<"$ROUTE")       # your router
+LAN=$(ip -4 route show dev "$PARENT" scope link | awk 'NR==1{print $1}')              # e.g. 192.168.1.0/24
+LAN=${LAN:-192.168.0.0/16}
+
+keep_settings() {   # what the next run needs, no secrets
+  mkdir -p /opt/lab && chmod 700 /opt/lab
+  { for v in DEV_IP DOMAIN RUNNER_NAME IMAGE MEM ADMIN_USER; do [ -n "${!v:-}" ] && printf '%s=%q\n' "$v" "${!v}"; done; } > /opt/lab/lab.conf
+  [ -n "${ADMIN_USER:-}" ] || printf 'ADMIN_USER=%q\n' "$ADMIN" >> /opt/lab/lab.conf
+  chmod 600 /opt/lab/lab.conf
+}
+
+provision() {   # wait for boot + internet, then install Docker inside container $1
+  lxc exec "$1" -- systemctl is-system-running --wait >/dev/null 2>&1 || true
+  for i in $(seq 30); do
+    lxc exec "$1" -- ping -c1 -W2 1.1.1.1 >/dev/null 2>&1 && break
+    [ "$i" -eq 30 ] && { echo "ERROR: $1 has no internet"; exit 1; }
+    sleep 2
+  done
+  lxc exec "$1" -- bash -c 'set -o pipefail; export DEBIAN_FRONTEND=noninteractive
+    echo net.ipv4.ip_forward=1 > /etc/sysctl.d/99-forward.conf && sysctl -q -p /etc/sysctl.d/99-forward.conf
+    apt-get update -q && apt-get -yq upgrade && apt-get -yq install curl jq openssh-server
+    command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh || apt-get -yq install docker.io docker-compose-v2'
+}
+
+setup_lxd() {
+  step "LXD"
+  snap list lxd >/dev/null 2>&1 || snap install lxd
+  lxd waitready
+  lxc storage list -f csv | grep -q . || lxd init --auto --storage-backend=dir
+  usermod -aG lxd "$ADMIN"
+}
+
+setup_runner() {   # $1: ask (a token is needed now) or maybe (only with a token or a terminal)
+  if runner_registered; then echo "GitHub runner '$RUNNER_NAME' is registered already."; return; fi
+  if [ "$1" = maybe ] && ! [ -t 0 ] && [ -z "${RUNNER_TOKEN:-}" ]; then SKIP_RUNNER=1; return; fi
+  ask RUNNER_URL "GitHub repo or org URL (https://github.com/you/repo)"
+  ask_secret RUNNER_TOKEN "Runner token, valid 1 hour (repo > Settings > Actions > Runners > New self-hosted runner)"
+  lxc exec ci -- bash -s <<EOF || SKIP_RUNNER=2
+set -euo pipefail
+id runner >/dev/null 2>&1 || useradd -m -s /bin/bash -G docker,sudo runner
+echo 'runner ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/runner
+DEBIAN_FRONTEND=noninteractive apt-get -yq install libicu-dev >/dev/null
+mkdir -p /home/runner/actions-runner && cd /home/runner/actions-runner
+if [ ! -f config.sh ]; then
+  VER=\$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r .tag_name | sed 's/^v//')
+  curl -fsSL "https://github.com/actions/runner/releases/download/v\$VER/actions-runner-linux-x64-\$VER.tar.gz" | tar xz
+  chown -R runner:runner /home/runner/actions-runner
+fi
+if [ ! -f .runner ]; then
+  su runner -c "./config.sh --unattended --replace --url '${RUNNER_URL:-}' --token '${RUNNER_TOKEN:-}' --name $RUNNER_NAME --labels $RUNNER_NAME"
+  ./svc.sh install runner
+fi
+./svc.sh start || true
+EOF
+}
+
+setup_ci() {
+  step "Container 'ci': GitHub runner"
+  lxc network show cibr0 >/dev/null 2>&1 || lxc network create cibr0
+  if ! lxc network acl show ci-isolate >/dev/null 2>&1; then   # internet yes, home network no
+    lxc network acl create ci-isolate
+    lxc network acl rule add ci-isolate egress action=reject destination=192.168.0.0/16
+    [ "$LAN" = 192.168.0.0/16 ] || lxc network acl rule add ci-isolate egress action=reject destination="$LAN"
+  fi
+  lxc network set cibr0 security.acls=ci-isolate \
+    security.acls.default.egress.action=allow security.acls.default.ingress.action=allow
+  exists ci || { lxc init "$IMAGE" ci --network cibr0 "${CT_OPTS[@]}"; lxc start ci; }
+  provision ci
+  setup_runner maybe
+}
+
+
+setup_dev() {
+  step "Container 'dev': ${DEV_IP} on your home network"
+  if ! exists dev; then
+    lxc init "$IMAGE" dev "${CT_OPTS[@]}"
+    # ipvlan L2: own IP on your network, works over Wi-Fi (shares the server's MAC address)
+    lxc config device add dev eth0 nic nictype=ipvlan mode=l2 parent="$PARENT" \
+      ipv4.address="$DEV_IP" ipv4.gateway="$GW"
+    local tmp; tmp=$(mktemp -d)
+    cat > "$tmp/60-lan.yaml" <<EOF
+network:
+  version: 2
+  ethernets:
+    eth0:
+      dhcp4: false
+      addresses: [$DEV_IP/24]
+      routes:
+        - to: default
+          via: $GW
+      nameservers:
+        addresses: [$GW]
+EOF
+    echo 'network: {config: disabled}' > "$tmp/99-no-network.cfg"
+    lxc file push "$tmp/60-lan.yaml" dev/etc/netplan/60-lan.yaml --mode 0600
+    lxc file push "$tmp/99-no-network.cfg" dev/etc/cloud/cloud.cfg.d/99-no-network.cfg
+    rm -rf "$tmp"
+    lxc start dev
+    provision dev
+    lxc exec dev -- usermod -aG docker ubuntu
+    printf 'ubuntu:%s\n' "$DEV_PW" | lxc exec dev -- chpasswd
+    lxc exec dev -- bash -c "printf 'PasswordAuthentication yes\n' > /etc/ssh/sshd_config.d/00-password.conf; systemctl try-reload-or-restart ssh || true"
+    # passwordless sudo for ubuntu inside dev only (oven reboot --oven); dev is a container, not the host
+    lxc exec dev -- bash -c "echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-ubuntu && chmod 440 /etc/sudoers.d/90-ubuntu"
+  else
+    provision dev
+  fi
+  setup_key
+}
+
+setup_traefik() {   # $1: ask (new keys asked when missing) or keep (an existing .env stays)
+  step "Traefik in dev: https://<name>.$DOMAIN"
+  exists dev || { echo "ERROR: no container dev yet (sudo bash $0)"; exit 1; }
+  if [ "$1" = ask ] || ! traefik_configured; then
+    ask ACME_EMAIL "Email for Let's Encrypt"
+    ask OVH_AK "OVH application key"
+    ask_secret OVH_AS "OVH application secret (32 characters)"
+    ask_secret OVH_CK "OVH consumer key"
+  fi
+  local tmp; tmp=$(mktemp -d)
+  cat > "$tmp/compose.yaml" <<'EOF'
+services:
+  traefik:
+    image: traefik:v3
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=web
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls.certresolver=le
+      - --entrypoints.websecure.http.tls.domains[0].main=${DOMAIN}
+      - --entrypoints.websecure.http.tls.domains[0].sans=*.${DOMAIN}
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.le.acme.storage=/certs/acme.json
+      - --certificatesresolvers.le.acme.dnschallenge.provider=ovh
+    environment:
+      OVH_ENDPOINT: ovh-eu
+      OVH_APPLICATION_KEY: ${OVH_APPLICATION_KEY}
+      OVH_APPLICATION_SECRET: ${OVH_APPLICATION_SECRET}
+      OVH_CONSUMER_KEY: ${OVH_CONSUMER_KEY}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./certs:/certs
+    networks: [web]
+networks:
+  web:
+    external: true
+EOF
+  lxc exec dev -- mkdir -p /opt/traefik/certs
+  lxc file push "$tmp/compose.yaml" dev/opt/traefik/compose.yaml
+  if [ -n "${OVH_AK:-}" ]; then
+    printf 'DOMAIN=%s\nACME_EMAIL=%s\nOVH_APPLICATION_KEY=%s\nOVH_APPLICATION_SECRET=%s\nOVH_CONSUMER_KEY=%s\n' \
+      "$DOMAIN" "$ACME_EMAIL" "$OVH_AK" "$OVH_AS" "$OVH_CK" > "$tmp/.env"
+    lxc file push "$tmp/.env" dev/opt/traefik/.env --mode 0600
+  fi
+  rm -rf "$tmp"
+  lxc exec dev -- bash -c 'docker network inspect web >/dev/null 2>&1 || docker network create web
+    cd /opt/traefik && docker compose up -d'
+}
+
+take_snapshots() {
+  step "Snapshots of the clean state (oven reset goes back to them)"
+  for c in ci dev; do exists "$c" && lxc snapshot "$c" clean --reuse; done
+}
+
+SKIP_RUNNER=0
+case "$STEP" in
+  all)
+    ask DEV_IP "dev's IP address on your network (outside the router's DHCP range)"
+    ask DOMAIN "Domain of the apps (<name>.<domain>, a wildcard DNS record points to dev's IP)"
+    exists dev || ask_secret DEV_PW "Password for logging in to dev (user ubuntu)"
+    keep_settings
+    setup_lxd
+    setup_ci
+    setup_dev
+    setup_traefik keep
+    take_snapshots
+    cat <<EOF
+
+Done.
+  GitHub   : runner '$RUNNER_NAME' should be Idle. In workflows: runs-on: [self-hosted, $RUNNER_NAME]
+  dev      : ssh ubuntu@$DEV_IP   (not reachable from this server itself - that's how ipvlan works)
+  DNS      : add an A record  *.$DOMAIN -> $DEV_IP  in your router
+  Reset    : oven reset   (or: sudo lxc restore dev clean)
+EOF
+    [ "$SKIP_RUNNER" -eq 0 ] || echo "  RUNNER   : not registered yet (token missing or expired): oven setup <server> --only runner"
+    ;;
+  runner)   exists ci || { echo "ERROR: no container ci yet (sudo bash $0)"; exit 1; }; setup_runner ask ;;
+  traefik)  ask DOMAIN "Domain of the apps"; keep_settings; setup_traefik ask ;;
+  snapshot) take_snapshots ;;
+  *)        echo "Unknown step '$STEP' (all, check, runner, traefik, key, snapshot)"; exit 2 ;;
+esac

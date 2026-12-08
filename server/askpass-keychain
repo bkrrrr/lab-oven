@@ -1,0 +1,12 @@
+#!/bin/sh
+# SSH_ASKPASS helper (macOS): answers ssh's password prompts from the Keychain, so oven never asks.
+# ssh passes its prompt as $1, e.g. "ubuntu@192.168.1.5's password: ". The password of user@host is the
+# Keychain item "ssh user@host"; store it once with:
+#   security add-generic-password -s "ssh ubuntu@192.168.1.5" -a ubuntu -w
+# Then in ~/.zshrc: export SSH_ASKPASS=~/.ssh/askpass-keychain SSH_ASKPASS_REQUIRE=force
+case "$1" in
+  *"'s password: ")
+    login=${1%"'s password: "}
+    exec security find-generic-password -s "ssh $login" -w ;;
+  *) exit 1 ;;   # anything else (e.g. an unknown host key question): refuse
+esac
