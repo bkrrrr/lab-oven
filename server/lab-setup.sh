@@ -97,7 +97,8 @@ keep_settings() {   # what the next run needs, no secrets
 provision() {   # wait for boot + internet, then install Docker inside container $1
   lxc exec "$1" -- systemctl is-system-running --wait >/dev/null 2>&1 || true
   for i in $(seq 30); do
-    lxc exec "$1" -- ping -c1 -W2 1.1.1.1 >/dev/null 2>&1 && break
+    # TCP, not ping: some networks drop ICMP (GitHub's hosted runners do)
+    lxc exec "$1" -- timeout 3 bash -c 'exec 3<>/dev/tcp/1.1.1.1/443' >/dev/null 2>&1 && break
     [ "$i" -eq 30 ] && { echo "ERROR: $1 has no internet"; exit 1; }
     sleep 2
   done

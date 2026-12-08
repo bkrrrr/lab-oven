@@ -39,5 +39,6 @@ jobs:
       - name: Publish when the version is new
         run: |
           version=$(node -p "require('./package.json').version")
+          if ! npm view lab-oven name >/dev/null 2>&1; then echo "::notice::lab-oven is not on npm yet: publish the first version by hand, then trusted publishing takes over"; exit 0; fi
           if npm view "lab-oven@$version" version >/dev/null 2>&1; then echo "lab-oven@$version is on npm already"; exit 0; fi
           npm publish --access public
