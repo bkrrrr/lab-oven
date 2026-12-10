@@ -14,8 +14,8 @@
 set -euo pipefail
 STEP=${1:-${LAB_ONLY:-all}}
 LAB_ENV=${LAB_ENV:-/opt/lab/lab.env}
-[ -f /opt/lab/lab.conf ] && . /opt/lab/lab.conf      # settings kept from an earlier run
-[ -f "$LAB_ENV" ] && . "$LAB_ENV"
+[ -r /opt/lab/lab.conf ] && . /opt/lab/lab.conf      # settings kept from an earlier run (root only: not for check)
+[ -r "$LAB_ENV" ] && . "$LAB_ENV"
 
 # ---- settings (lab.env overrides) -------------------------------------------
 RUNNER_NAME=${RUNNER_NAME:-lab}      # name + label of the GitHub runner
@@ -137,7 +137,7 @@ WATCHDOG
 
 setup_watchdog() {
   step "Network watchdog (every 5 minutes; reconnects, reboots at most twice a day)"
-  install -d -m 755 /opt/lab
+  mkdir -p /opt/lab && chmod 700 /opt/lab   # private, as keep_settings leaves it (lab.conf)
   watchdog_script > /opt/lab/lab-watchdog.sh && chmod 755 /opt/lab/lab-watchdog.sh
   cat > /etc/systemd/system/lab-watchdog.service <<'EOF'
 [Unit]

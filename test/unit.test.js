@@ -102,6 +102,7 @@ test("the server scripts are valid bash; lab-setup knows every step oven setup o
 		assert.equal(r.status, 0, `${f}: ${r.stderr}`);
 	}
 	const script = readFileSync("server/lab-setup.sh", "utf8");
+	assert.doesNotMatch(script, /install -d -m 7[57]5 \/opt\/lab|chmod 7[57]5 \/opt\/lab\b/, "/opt/lab stays private (700): check runs without sudo");
 	for (const step of ["check", "runner", "traefik", "key", "snapshot", "all"]) assert.match(script, new RegExp(`(^|\\s)${step}\\)|STEP" = ${step}`), step);
 });
 
