@@ -1,6 +1,6 @@
 # Suggestions from use
 
-Status: ideas, not planned (December 2026). Each one came up in real work; what was done instead is noted.
+Each one came up in real work. **Done in 0.2.0** (December 2026): all but Safari, as noted under each.
 
 ## `oven up` in the npm workspace
 
@@ -12,6 +12,8 @@ bundles ui5-playwright-gherkin) then installs the published version from npm, no
 - **Done instead:** `oven run -- sh -c 'npm run build && (node serve.js 8080 &) && node measure.mjs'`, with the
   measuring script inside the run.
 
+**0.2.0:** `oven up` sends the workspace as `oven run` does; `--folder` for only the folder (kept by `oven restart`).
+
 ## A URL for a server inside `oven run`
 
 A run that starts a server (a built site, a test environment) cannot be reached from outside: no browser on
@@ -20,6 +22,8 @@ the Mac, no phone on the network. Checking a change on a real iPhone needs a URL
 - **Suggestion:** `oven run --expose <name>[:port]`: Traefik routes `https://<name>.<domain>` to the run's
   port while it runs. With `--keep` it stays until `oven down`.
 
+**0.2.0:** `oven run --expose <name>[:port]`, while the run runs (`PORT` is set). Not kept with `--keep`: the server ends with the command.
+
 ## Retry npm's network errors
 
 Two runs at once both installed from npm; one build failed on `Invalid response body while trying to fetch`
@@ -27,6 +31,8 @@ Two runs at once both installed from npm; one build failed on `Invalid response 
 
 - **Suggestion:** `npm ci` in a run with `--fetch-retries` set higher, and one retry of the install step on
   a network error (ECONNRESET, "Invalid response body", ETIMEDOUT), with a note in the output.
+
+**0.2.0:** npm retries downloads 5 times (`NPM_CONFIG_FETCH_RETRIES`); an `npm ci` that fails on a network error runs once more, with a note.
 
 ## Timing-sensitive tests on a busy oven
 
@@ -38,6 +44,8 @@ runs. Limits had to leave room for that.
   `oven run` says so when it starts on a busy oven ("2 other runs: timings will be slower"). The pool
   ([plan-pool.md](plan-pool.md)) would pick a free oven.
 
+**0.2.0:** `oven status` has a line "now: N runs running, load per CPU"; `oven run` warns when other runs are running or the load is above 0.5 per CPU. A free oven to pick waits for the pool.
+
 ## Safari
 
 Playwright's WebKit on Linux is not Safari: an iPhone check needs Safari on a Mac (Responsive Design Mode
@@ -45,6 +53,8 @@ with an iPhone user agent) or the iOS Simulator. An oven is Linux.
 
 - **Suggestion:** an old Mac laptop as an oven of the pool (`oven server` already writes its installer) with
   `safaridriver` enabled: `oven run --on mac` for the Safari checks. Until then they run on the Mac itself.
+
+Open.
 
 ## Smaller things
 
@@ -58,3 +68,12 @@ with an iPhone user agent) or the iOS Simulator. An oven is Linux.
   as left over ("No containers to remove"). It had to be removed with `docker rm -f` over ssh. Suggestion:
   the run's watcher ends it when its ssh session is gone, whatever ended the session; `oven stop <run>`
   (or `oven down` taking runs too) for the rest; `oven clean` lists running runs older than their timeout.
+
+**0.2.0:**
+
+- `oven up` waits until the app answers (`--wait 5m`, `--no-wait`); when its container stops or restarts, it shows
+  its last lines and exits with 1. Traefik's own 404 (no route yet) does not count as an answer.
+- The README says to use one `playwright test` with several projects, or `--get`.
+- A run ends with its `oven run`: a watcher on the oven holds the ssh session's input and removes the run when
+  that ends first (Ctrl-C, `kill -9`, a closed laptop). `oven clean` lists runs still running, with
+  `oven stop <run>`.

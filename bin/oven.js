@@ -14,10 +14,13 @@ const HELP = `oven ${version}: put your project in the oven: your own Linux mach
   oven run [options] [--] <command>     this folder in a fresh container on the oven; exit code kept, removed afterwards.
                                         oven run npm test: npm, on the oven. The npm workspace, Playwright's image and
                                         Electron are found by themselves; test-results etc. come back here
-  oven up <name>[:port] [-- command]    an app at https://<name>.<domain> (default: npm start, port 3000)
-  oven restart <name> · oven down <name> [-s]
+  oven up <name>[:port] [-- command]    an app at https://<name>.<domain> (default: npm start, port 3000), from the
+                                        npm workspace as oven run (--folder: only this folder); waits until it answers
+                                        and shows its last lines if it does not (--wait 5m, --no-wait)
+  oven restart <name> · oven down <name> [-s] · oven stop <run>  (a run ends anyway when its oven run here ends)
   oven deploy [stack] [--dir folder]    a compose stack: the folder to the oven, docker compose up --build (oven help deploy)
-  oven status                           the oven (load, memory, disk, Docker) and everything on it, with each URL's answer
+  oven status                           the oven (load, memory, disk, Docker, how busy it is now) and everything on it,
+                                        with each URL's answer
   oven ps                               the containers only
   oven logs <name> [-f] [--since 10m] [--tail 100]
   oven sh <name> · oven exec <name> -- <command> · oven debug <name>
@@ -41,6 +44,7 @@ Options of run:
   --install auto|none|"<command>"  auto: npm ci with a lockfile, else npm install
   --get <path>                     also copy this out of the container afterwards (into .oven/runs/<id>/)
   --keep                           leave the container (oven sh, oven debug; oven clean removes it)
+  --expose <name>[:port]           https://<name>.<domain> to the run's port while it runs (PORT is set; default 3000)
   --xvfb  --electron               a virtual display; Electron unpacked so it starts on old CPUs
   --env K=V  --timeout 60m
 

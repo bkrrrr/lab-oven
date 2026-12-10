@@ -11,7 +11,7 @@ import { agentBlock, writeAgentFiles, writeGlobalAgentFiles } from "./agent.js";
 import { containers, find, labels, leftover, probe } from "./docker.js";
 import { detect, RESULTS } from "./detect.js";
 import { folderFiles, tarStream } from "./pack.js";
-import { installStep, resolveImage, runOnOven } from "./run.js";
+import { BUSY, installStep, nameAndPort, NPM_ENV, parseBusy, resolveImage, runOnOven, traefikLabels } from "./run.js";
 import { address, ssh, sshClose, sshInteractive, sshSync } from "./ssh.js";
 import { age, ask, bad, confirm, duration, fail, ok, q, shellLine, table, warn } from "./util.js";
 
@@ -30,7 +30,7 @@ export async function run(opts, args) {
 	const electron = opts.electron ?? found.electron;
 	const spec = {
 		command: shellLine(args), image: pickImage(opts.image, found, cwd, oven), install: opts.install ?? "auto",
-		xvfb: opts.xvfb ?? (electron ? "auto" : false), electron, env: envOf(opts.env), get: opts.get, keep: opts.keep,
+		xvfb: opts.xvfb ?? (electron ? "auto" : false), electron, env: envOf(opts.env), get: opts.get, keep: opts.keep, expose: opts.expose,
 		results: RESULTS, here: cwd,
 		timeout: duration(opts.timeout ?? oven.timeout), project: projectName(project.dir), out: join(project.dir, ".oven", "runs")
 	};
@@ -65,33 +65,77 @@ function local(command, cwd) {
 export async function up(opts, args, dir = process.cwd()) {
 	const oven = requireOven();
 	const [target, ...words] = args;
-	const m = /^([a-z][a-z0-9-]*)(?::(\d+))?$/.exec(target ?? "");
-	if (!m || !NAME.test(m[1])) fail("Which name? e.g. oven up shop  or  oven up shop:8080 -- npm run dev");
-	const [, name, port = "3000"] = m;
+	const np = nameAndPort(target);
+	if (!np) fail("Which name? e.g. oven up shop  or  oven up shop:8080 -- npm run dev");
+	const { name, port } = np;
 	if (!oven.domain) fail("No domain set: oven init");
 	const command = words.length ? shellLine(words) : "npm start";
 	const image = resolveImage(opts.image, dir, oven.image);
-	const env = Object.entries(envOf(opts.env)).map(([k, v]) => `-e ${q(`${k}=${v}`)}`).join(" ");
-	const traefik = [
-		"traefik.enable=true", `traefik.http.routers.${name}.rule=Host(\`${name}.${oven.domain}\`)`,
-		`traefik.http.services.${name}.loadbalancer.server.port=${port}`
-	].map((l) => `-l ${q(l)}`).join(" ");
+	// as oven run: the npm workspace the folder belongs to, installed at its root (--folder: only the folder)
+	const found = detect(dir, { folderOnly: Boolean(opts.folder) });
+	const env = Object.entries({ ...NPM_ENV, ...envOf(opts.env) }).map(([k, v]) => `-e ${q(`${k}=${v}`)}`).join(" ");
 	const project = loadProject(dir);
 	const meta = labels({
 		"oven.kind": "app", "oven.project": projectName(project.dir), "oven.dir": dir, "oven.port": port, "oven.image": opts.image ?? "",
-		"oven.cmd": Buffer.from(JSON.stringify(words)).toString("base64"), "oven.env": Buffer.from(JSON.stringify(opts.env ?? [])).toString("base64")
+		"oven.folder": opts.folder ? "1" : "",
+		"oven.cmd": Buffer.from(JSON.stringify(words)).toString("base64"), "oven.env": Buffer.from(JSON.stringify(opts.env ?? [])).toString("base64"),
+		...traefikLabels(name, oven.domain, port)
 	});
-	const startup = `${installStep(opts.install ?? "auto")}\nexec sh -c ${q(command)}`;
+	const startup = `cd /app/${found.installAt}\n${installStep(opts.install ?? "auto")}\ncd /app/${found.cwd}\nexec sh -c ${q(command)}`;
 	const script = `docker rm -fv ${name} >/dev/null 2>&1; docker create --name ${name} --restart unless-stopped --network ${q(oven.network)} \
--v oven-npm:/root/.npm -v /app -w /app -e PORT=${port} -e NPM_CONFIG_UPDATE_NOTIFIER=false ${env} ${meta} ${traefik} ${q(image)} sh -c ${q(startup)} >/dev/null \
+-v oven-npm:/root/.npm -v /app -w /app -e PORT=${port} ${env} ${meta} ${q(image)} sh -c ${q(startup)} >/dev/null \
 && docker cp - ${name}:/app && docker start ${name} >/dev/null`;
-	const files = folderFiles(dir);
+	const files = found.files ?? folderFiles(dir);
+	if (found.workspace) console.error(`oven › the npm workspace ${found.workspace} (--folder: only this folder)`);
 	console.error(`oven › ${name} · ${image} · ${files.length} files · ${command}`);
-	const { code } = await ssh(oven.host, script, { input: tarStream(dir, files), compress: true });
+	const { code } = await ssh(oven.host, script, { input: tarStream(found.root, files), compress: true });
 	if (code !== 0) return code;
-	console.log(`https://${name}.${oven.domain}`);
-	console.error(`oven › starting; oven logs ${name} -f to follow. It listens on 0.0.0.0:$PORT (${port}).`);
-	return 0;
+	const url = `https://${name}.${oven.domain}`;
+	if (opts["no-wait"]) {
+		console.log(url);
+		console.error(`oven › starting; oven logs ${name} -f to follow. It listens on 0.0.0.0:$PORT (${port}).`);
+		return 0;
+	}
+	return waitForApp(oven, name, url, port, duration(opts.wait ?? "5m"));
+}
+
+/** The URL's status; Traefik's own 404 (no route to the app yet) as "no route". */
+async function answerOf(url) {
+	try {
+		const r = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(6000) });
+		const body = r.status === 404 ? (await r.text()).trim() : (r.body?.cancel(), "");
+		return body === "404 page not found" ? "no route" : String(r.status);
+	} catch (e) {
+		return e.name === "TimeoutError" ? "timeout" : (e.cause?.code ?? "error");
+	}
+}
+
+/**
+ * Waits until the app answers (below 502: Traefik says 502/504 while nothing listens), or its container stops or
+ * restarts; on failure shows its last lines.
+ */
+async function waitForApp(oven, name, url, port, seconds) {
+	console.error(`oven › waiting for ${url} (installing, starting; --no-wait: not)`);
+	const end = Date.now() + seconds * 1000;
+	let answer = "";
+	for (;;) {
+		answer = await answerOf(url);
+		if (/^[1-4]\d\d$|^50[013]$/.test(answer)) {
+			console.log(url);
+			ok(`${name} answers (${answer})`);
+			return 0;
+		}
+		const st = sshSync(oven.host, `docker inspect -f '{{.State.Running}} {{.RestartCount}} {{.State.ExitCode}}' ${name} 2>/dev/null`).stdout.trim();
+		const [running, restarts, exit] = st.split(" ");
+		const gone = !st ? "is gone" : running !== "true" ? `stopped (exit ${exit})` : Number(restarts) > 0 ? `restarted ${restarts}×` : "";
+		if (gone || Date.now() > end) {
+			bad(`${name} ${gone || `did not answer within ${age(seconds)} (last: ${answer})`}; its last lines:`);
+			await ssh(oven.host, `docker logs --tail 30 ${name} 2>&1`);
+			console.error(`oven › it must listen on 0.0.0.0:$PORT (${port}); oven debug ${name} for more`);
+			return 1;
+		}
+		await new Promise((r) => setTimeout(r, 2000));
+	}
 }
 
 export async function restart(opts, args) {
@@ -104,7 +148,7 @@ export async function restart(opts, args) {
 	const words = JSON.parse(Buffer.from(l["oven.cmd"] ?? "W10=", "base64").toString());
 	const env = JSON.parse(Buffer.from(l["oven.env"] ?? "W10=", "base64").toString());
 	if (!existsSync(l["oven.dir"] ?? "")) fail(`${c.name} came from ${l["oven.dir"]}, which is not here: oven up again from its folder`);
-	return up({ ...opts, image: opts.image ?? (l["oven.image"] || undefined), env: opts.env ?? env }, [`${c.name}:${l["oven.port"]}`, ...words], l["oven.dir"]);
+	return up({ ...opts, image: opts.image ?? (l["oven.image"] || undefined), env: opts.env ?? env, folder: opts.folder ?? (l["oven.folder"] === "1") }, [`${c.name}:${l["oven.port"]}`, ...words], l["oven.dir"]);
 }
 
 export async function down(opts, args) {
@@ -175,9 +219,10 @@ export async function status(opts) {
 	const oven = requireOven();
 	const info = sshSync(oven.host, `echo "##up"; uptime -p; echo "##load"; cut -d' ' -f1-3 /proc/loadavg; echo "##cpu"; nproc
 echo "##mem"; free -m | awk 'NR==2{print $2, $7}'; echo "##disk"; df -Pk / | awk 'NR==2{print $2, $3, $5}'
-echo "##docker"; docker system df --format '{{.Type}}|{{.Size}}|{{.Reclaimable}}'`);
+echo "##docker"; docker system df --format '{{.Type}}|{{.Size}}|{{.Reclaimable}}'; ${BUSY}`);
 	if (info.code !== 0) fail(`the oven did not answer (${info.stderr.trim() || `ssh exit ${info.code}`}): oven doctor`);
 	const s = Object.fromEntries(info.stdout.split("##").filter(Boolean).map((part) => {
+		if (part.startsWith("busy")) return ["busy", part];
 		const [key, ...lines] = part.trim().split("\n");
 		return [key.trim(), lines.join("\n").trim()];
 	}));
@@ -185,6 +230,8 @@ echo "##docker"; docker system df --format '{{.Type}}|{{.Size}}|{{.Reclaimable}}
 	const [diskTotal, diskUsed, diskPct] = (s.disk ?? "0 0 -").split(" ");
 	const gb = (kb) => `${(kb / 1048576).toFixed(0)} GB`;
 	console.log(`${oven.host} · ${s.up ?? "?"} · load ${s.load ?? "?"} on ${s.cpu ?? "?"} CPUs · memory ${((memTotal - memFree) / 1024).toFixed(1)} of ${(memTotal / 1024).toFixed(1)} GB used · disk ${diskPct} (${gb(diskUsed)} of ${gb(diskTotal)})`);
+	const busy = parseBusy(`##${s.busy ?? ""}`);
+	if (busy) console.log(`now: ${busy.runs} run${busy.runs === 1 ? "" : "s"} running, load ${(busy.load / busy.cpus).toFixed(2)} per CPU${busy.runs || busy.load / busy.cpus >= 0.5 ? " (busy: timings slower than on a free oven)" : " (free)"}`);
 	if (s.docker) console.log(`docker: ${s.docker.split("\n").map((l) => { const [t, size, rec] = l.split("|"); return `${t.toLowerCase()} ${size} (${rec.replace(/\s*\(.*\)/, "")} free to clean)`; }).join(", ")}`);
 	console.log();
 	return ps({ ...opts, probe: true });
@@ -274,6 +321,8 @@ export async function clean(opts) {
 	console.log(go.length || stacks.length ? "Goes:" : "No containers to remove.");
 	for (const c of go) console.log(`  ${c.name}  ${leftover(c) ? "run, left over" : c.kind}  ${c.state}  ${age(c.age)}`);
 	for (const s of stacks) console.log(`  stack ${s} (docker compose down)`);
+	const running = list.filter((c) => c.kind === "run" && c.running && !leftover(c) && !opts.all);
+	for (const c of running) console.log(`Stays: ${c.name}, a run still running (${age(c.age)} of its ${age(c.timeout)}): oven stop ${c.name} ends it`);
 	console.log(`Then: unused images${opts.all ? " (also tagged ones unused for a week)" : " (untagged)"}, build cache older than a week, unused anonymous volumes.`);
 	if (opts["dry-run"]) return 0;
 	if (!(await confirm("Clean up?", opts.yes))) return 1;

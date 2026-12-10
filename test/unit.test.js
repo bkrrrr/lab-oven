@@ -8,7 +8,7 @@ import { parse, REST } from "../src/args.js";
 import { q, shellLine, duration, age, stripAnsi } from "../src/util.js";
 import { describe as describeContainer, leftover, find } from "../src/docker.js";
 import { gitFiles } from "../src/pack.js";
-import { innerScript, installStep, PLATFORM_FIX, resolveImage } from "../src/run.js";
+import { attachScript, busyNote, innerScript, installStep, nameAndPort, parseBusy, PLATFORM_FIX, resolveImage, traefikLabels } from "../src/run.js";
 import { loadProject, projectName } from "../src/config.js";
 
 test("options before the command; the command keeps its own", () => {
@@ -183,5 +183,67 @@ test("oven agent -g: into the global file of each agent installed, none of the o
 		assert.deepEqual(writeGlobalAgentFiles(block, home)[0], []);
 	} finally {
 		rmSync(home, { recursive: true, force: true });
+	}
+});
+
+// A fake docker for the run's scripts: `start -a` runs for $RUN seconds, every call is written to $LOG.
+function fakeDocker() {
+	const dir = mkdtempSync(join(tmpdir(), "oven-docker-"));
+	writeFileSync(join(dir, "docker"), '#!/bin/sh\necho "$*" >>"$LOG"\n[ "$1" = start ] && { sleep "$RUN"; exit 7; }\nexit 0\n', { mode: 0o755 });
+	return dir;
+}
+
+test("a run ends with its oven run here: the watcher removes it when the session's input ends first", async () => {
+	const bin = fakeDocker();
+	const log = join(bin, "log");
+	const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, LOG: log };
+	const name = `oven-run-t${process.pid}`;
+	const { spawn } = await import("node:child_process");
+	const closed = (child) => new Promise((done) => child.on("close", (code) => done(code)));
+	try {
+		// over: the exit code is the run's, the input closes afterwards, nothing removed by the watcher
+		const over = spawn("bash", ["-c", attachScript(name, { remove: "", keep: false })], { env: { ...env, RUN: "0.2" }, stdio: ["pipe", "ignore", "inherit"] });
+		assert.equal(await closed(over), 7);
+		over.stdin.end();
+		await new Promise((r) => setTimeout(r, 300));
+		assert.doesNotMatch(readFileSync(log, "utf8"), /rm -fv/);
+		// gone: the input ends while it runs (the oven run here killed): removed
+		const gone = spawn("bash", ["-c", attachScript(name, { remove: "", keep: false })], { env: { ...env, RUN: "2" }, stdio: ["pipe", "ignore", "inherit"] });
+		await new Promise((r) => setTimeout(r, 300));
+		gone.stdin.end();
+		await new Promise((r) => setTimeout(r, 300));
+		assert.match(readFileSync(log, "utf8"), new RegExp(`rm -fv ${name}`));
+		await closed(gone);
+		assert.match(attachScript(name, { remove: "", keep: true }), /docker stop -t 5/);
+	} finally {
+		rmSync(bin, { recursive: true, force: true });
+	}
+});
+
+test("how busy the oven is; --expose's name and port", () => {
+	assert.deepEqual(parseBusy("x\n##busy 2 3.40 4\n"), { runs: 2, load: 3.4, cpus: 4 });
+	assert.equal(busyNote({ runs: 0, load: 0.4, cpus: 4 }), "");
+	assert.match(busyNote({ runs: 2, load: 3.4, cpus: 4 }), /busy \(2 other runs, load 3\.4 on 4 CPUs\)/);
+	assert.match(busyNote({ runs: 0, load: 3, cpus: 4 }), /busy \(load 3\.0 on 4 CPUs\)/);
+	assert.deepEqual(nameAndPort("site:8080"), { name: "site", port: "8080" });
+	assert.deepEqual(nameAndPort("site"), { name: "site", port: "3000" });
+	assert.equal(nameAndPort("Site!"), null);
+	assert.equal(traefikLabels("site", "dev.example.com", "8080")["traefik.http.routers.site.rule"], "Host(`site.dev.example.com`)");
+});
+
+test("the install tries once more on a network error, and npm install when the lockfile is out of step", () => {
+	const dir = mkdtempSync(join(tmpdir(), "oven-install-"));
+	try {
+		writeFileSync(join(dir, "package-lock.json"), "{}");
+		const n = join(dir, "n");
+		// a fake npm: ci fails with a network error the first time
+		writeFileSync(join(dir, "npm"), `#!/bin/sh\nc=$(cat ${n} 2>/dev/null || echo 0); echo $((c+1)) > ${n}\nif [ "$1" = ci ] && [ "$c" = 0 ]; then echo "npm error code ECONNRESET" >&2; exit 1; fi\necho "npm $1"\n`, { mode: 0o755 });
+		writeFileSync(join(dir, "node"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+		const r = spawnSync("sh", ["-c", installStep("auto")], { cwd: dir, encoding: "utf8", env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+		assert.equal(r.status, 0, r.stderr);
+		assert.match(r.stderr, /a network error, once more/);
+		assert.equal(readFileSync(n, "utf8").trim(), "2");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
 	}
 });

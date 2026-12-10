@@ -15,7 +15,7 @@ Needs Node 26, `ssh` and `tar`. The oven needs Docker and Traefik; `oven setup` 
 
 ```sh
 oven run npm test                  # any npm script: oven run npm run e2e
-oven up shop                       # npm start at https://shop.<domain>
+oven up shop                       # npm start at https://shop.<domain>, once it answers
 oven up shop:5173 -- npm run dev -- --host
 oven down shop
 oven deploy                        # a compose stack (see Deploy)
@@ -28,6 +28,19 @@ No config. oven works out from the project:
 - **the image:** Playwright's for the installed version when the project uses Playwright, else `node:26-slim`.
 - **Electron:** a virtual display, and its binary unpacked so it also starts on old CPUs.
 - **the results:** `test-results`, `playwright-report`, `blob-report` and `coverage` come back into your folder.
+  Two `playwright test` commands in one run leave only the second's `test-results`: use one with several
+  projects, or `--get` for the first one's folder.
+- **apps** (`oven up`) take the workspace along as well, and the command waits until the app answers. If it
+  stops or does not answer, you see its last lines.
+
+A run lasts as long as `oven run` here does. Ctrl-C, a killed process or a closed laptop end it on the oven too:
+a watcher there notices that its ssh session is gone and removes the container. A run that outlived its timeout
+is left over for `oven clean`; `oven stop <run>` ends one by hand.
+
+`oven run` says so when the oven is busy (other runs, high load): timings, such as test time limits, are then
+slower than on a free oven.
+
+npm downloads are retried (5 times), and an install that fails on a network error runs once more.
 
 A test that needs a server starts it itself (Playwright's `webServer`, or a small script), so it runs the same
 here and on the oven. Apps listen on `0.0.0.0` and `$PORT`.
@@ -39,12 +52,13 @@ here and on the oven. Apps listen on `0.0.0.0` and `$PORT`.
 | `--install auto\|none\|"<cmd>"` | auto: `npm ci`, else `npm install` |
 | `--get <path>` | copy something else out of the container (into `.oven/runs/<id>/`) |
 | `--keep` | keep the container for `oven sh` and `oven debug` |
+| `--expose <name>[:port]` | `https://<name>.<domain>` to the run's port while it runs (a server inside the run, for a phone) |
 | `--env K=V`, `--timeout 20m`, `--xvfb`, `--electron` | |
 
 ## The oven
 
 ```sh
-oven status          # load, memory, disk; every container with its age and its URL's answer
+oven status          # load, memory, disk, how busy it is now; every container with its age and its URL's answer
 oven logs shop -f    # --since 10m, --tail 200
 oven sh shop         # a shell in it; oven exec shop -- ls /app
 oven debug shop      # why it is not running: exit code, out of memory, restarts, last logs

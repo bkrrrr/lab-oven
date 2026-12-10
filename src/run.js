@@ -1,7 +1,12 @@
 // oven run: a fresh container on the oven with your files, its output here as it comes, its exit
 // code yours; removed afterwards (--keep: left for oven sh / oven debug). Files it should hand back (--get) are
 // copied here before it goes.
+//
+// A run ends with its oven run here, however that ends (Ctrl-C, a killed process, a closed laptop): a watcher on
+// the oven holds the ssh session's input, which only ends when the session does, and removes the run when it
+// ends before the run.
 import { spawn } from "node:child_process";
+import { PassThrough } from "node:stream";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
@@ -12,6 +17,10 @@ import { ssh, sshSpawn, sshSync } from "./ssh.js";
 import { fail, q } from "./util.js";
 
 const QUIET = "--no-audit --no-fund --loglevel=error";
+/** npm's errors that a second try usually gets past (a dropped connection, a cut-off download). */
+export const NET_ERRORS = "ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|socket hang up|Invalid response body|network";
+/** npm retries a failed download more often than its default (2), and waits longer between tries. */
+export const NPM_ENV = { NPM_CONFIG_UPDATE_NOTIFIER: "false", NPM_CONFIG_FETCH_RETRIES: "5", NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: "2000" };
 
 /** "playwright" as the image the project's Playwright needs (its browsers match), any other name as it is. */
 export function resolveImage(image, from, fallback) {
@@ -32,12 +41,14 @@ export function resolveImage(image, from, fallback) {
  */
 export function installStep(install = "auto", { electron = false } = {}) {
 	if (install === "none" || install === false) return "";
+	// a network error: the same install once more; npm ci failing otherwise: the lockfile is out of step, npm install
+	const ci = `npm ci ${QUIET} || { if grep -qE ${q(NET_ERRORS)} /tmp/oven-install.log; then echo 'oven › install: a network error, once more' >&3; npm ci ${QUIET}; else echo 'oven › npm ci failed (lockfile out of step?), npm install' >&3; npm install ${QUIET}; fi; }`;
 	const cmd = install === "auto"
-		? `if [ -f package-lock.json ]; then npm ci ${QUIET} || { echo 'oven › npm ci failed (lockfile out of step?), npm install' >&2; npm install ${QUIET}; }; elif [ -f package.json ]; then npm install ${QUIET}; fi`
+		? `if [ -f package-lock.json ]; then ${ci}; elif [ -f package.json ]; then npm install ${QUIET} || npm install ${QUIET}; fi`
 		: install;
 	const env = electron ? "export ELECTRON_SKIP_BINARY_DOWNLOAD=1; " : "";
 	const fix = install === "auto" ? `; if [ -f package-lock.json ]; then node -e ${q(PLATFORM_FIX)}; fi` : "";
-	return `echo 'oven › install' >&2; ( ${env}${cmd}${fix} ) >/tmp/oven-install.log 2>&1 || { echo 'oven: the install failed:' >&2; tail -40 /tmp/oven-install.log >&2; exit 1; }`;
+	return `echo 'oven › install' >&2; ( ${env}${cmd}${fix} ) 3>&2 >/tmp/oven-install.log 2>&1 || { echo 'oven: the install failed:' >&2; tail -40 /tmp/oven-install.log >&2; exit 1; }`;
 }
 
 // A lockfile written on a Mac may lack the Linux builds of native tools (rolldown, esbuild, lightningcss: npm
@@ -90,11 +101,53 @@ export function innerScript(spec) {
 	].filter(Boolean).join("\n");
 }
 
+/** Traefik's labels for https://<name>.<domain> to a container's port. */
+export function traefikLabels(name, domain, port) {
+	return {
+		"traefik.enable": "true", [`traefik.http.routers.${name}.rule`]: `Host(\`${name}.${domain}\`)`,
+		[`traefik.http.services.${name}.loadbalancer.server.port`]: String(port)
+	};
+}
+
+/** "shop" or "shop:8080" as { name, port } (port default 3000), or null. */
+export function nameAndPort(text) {
+	const m = /^([a-z][a-z0-9-]{0,40})(?::(\d+))?$/.exec(text ?? "");
+	return m ? { name: m[1], port: m[2] ?? "3000" } : null;
+}
+
+/** What the oven is busy with, as a line to warn with; "" when it is not busy. */
+export function busyNote({ runs, load, cpus }) {
+	const perCpu = cpus ? load / cpus : 0;
+	if (!runs && perCpu < 0.5) return "";
+	const what = [runs ? `${runs} other run${runs > 1 ? "s" : ""}` : "", `load ${load.toFixed(1)} on ${cpus} CPUs`].filter(Boolean).join(", ");
+	return `the oven is busy (${what}): timings will be slower than on a free oven`;
+}
+
+/** Shell lines that print "##busy <running runs> <load> <cpus>" on the oven. */
+export const BUSY = `echo "##busy $(docker ps -q --filter label=oven.kind=run --filter status=running | wc -l) $(cut -d' ' -f1 /proc/loadavg) $(nproc)"`;
+
+/** Reads BUSY's line. */
+export function parseBusy(text) {
+	const m = /##busy (\d+) ([\d.]+) (\d+)/.exec(text ?? "");
+	return m ? { runs: Number(m[1]), load: Number(m[2]), cpus: Number(m[3]) } : null;
+}
+
+/**
+ * The script that starts the run and waits for it, with its watcher: when the ssh session's input ends before
+ * the run is over (the oven run here is gone), the run is removed (--keep: stopped, for oven debug).
+ */
+export function attachScript(name, { remove, keep }) {
+	const done = `/tmp/${name}.done`;
+	const end = keep ? `docker stop -t 5 ${name}` : `docker rm -fv ${name}`;
+	return `( cat >/dev/null; [ -e ${done} ] || { echo "$(date -Is) oven run gone, ${name} ended" >>/tmp/oven-watch.log; ${end}; }; rm -f ${done} ) <&0 >/dev/null 2>&1 &
+docker start -a ${name}; c=$?; touch ${done}; ${remove} exit $c`;
+}
+
 /**
  * Runs on the oven.
  * @param {object} oven  the oven config
  * @param {{ root: string, files?: string[], command: string, cwd?: string, installAt?: string, install?: string, image: string,
- *   electron?: boolean, xvfb?: boolean|"auto", env?: Record<string, string>, get?: string[],
+ *   electron?: boolean, xvfb?: boolean|"auto", env?: Record<string, string>, get?: string[], expose?: string,
  *   keep?: boolean, results?: string[], here?: string, timeout: number, project: string, out: string }} spec
  * @returns {Promise<number>} the command's exit code
  */
@@ -102,26 +155,45 @@ export async function runOnOven(oven, spec) {
 	const id = randomBytes(3).toString("hex");
 	const name = `oven-run-${id}`;
 	const files = spec.files ?? folderFiles(spec.root);
-	const env = Object.entries({ ...(process.stdout.isTTY ? { FORCE_COLOR: "1" } : {}), NPM_CONFIG_UPDATE_NOTIFIER: "false", CI: "1", ...spec.env })
-		.map(([k, v]) => `-e ${q(`${k}=${v}`)}`).join(" ");
+	const exposed = spec.expose ? nameAndPort(spec.expose) : null;
+	if (spec.expose && !exposed) fail(`--expose ${spec.expose}: a name (a-z, 0-9, -), optionally :port`);
+	if (exposed && !oven.domain) fail("--expose needs a domain: oven init");
+	const env = Object.entries({
+		...(process.stdout.isTTY ? { FORCE_COLOR: "1" } : {}), ...NPM_ENV, CI: "1", ...(exposed ? { PORT: exposed.port } : {}), ...spec.env
+	}).map(([k, v]) => `-e ${q(`${k}=${v}`)}`).join(" ");
 	const wrap = `if command -v timeout >/dev/null 2>&1; then exec timeout -k 10 "$1" sh -c "$2"; else exec sh -c "$2"; fi`;
 	const create = [
 		"docker create", `--name ${name}`, "--init", `--network ${q(oven.network)}`,
-		labels({ "oven.kind": "run", "oven.project": spec.project, "oven.timeout": String(spec.timeout) }), env,
+		labels({
+			"oven.kind": "run", "oven.project": spec.project, "oven.timeout": String(spec.timeout),
+			...(exposed ? traefikLabels(exposed.name, oven.domain, exposed.port) : {})
+		}), env,
 		"-v oven-npm:/root/.npm", spec.electron ? "-v oven-electron:/root/.cache/electron" : "", "-v /app", "-w /app",
 		q(spec.image), "sh -c", q(wrap), "oven", String(spec.timeout), q(innerScript(spec))
 	].filter(Boolean).join(" ");
 	const later = spec.get?.length || spec.results?.length; // files to copy out first
 	const remove = spec.keep || later ? "" : `docker rm -fv ${name} >/dev/null 2>&1;`;
-	const script = `${create} >/dev/null || exit 125; docker cp - ${name}:/app || { docker rm -fv ${name} >/dev/null 2>&1; exit 125; }
-docker start -a ${name}; c=$?; ${remove} exit $c`;
 
 	console.error(`oven › ${name} · ${spec.image} · ${files.length} files`);
+	// 1: the container with the files in it (the session's input is the files); how busy the oven is
+	const made = await ssh(oven.host, `${BUSY}; ${create} >/dev/null || exit 125; docker cp - ${name}:/app || { docker rm -fv ${name} >/dev/null 2>&1; exit 125; }`,
+		{ input: tarStream(spec.root, files), compress: true, capture: true });
+	if (made.code !== 0) {
+		if (made.code === 125) console.error("oven › the container could not be created (image name? oven doctor)");
+		return made.code;
+	}
+	const note = busyNote(parseBusy(made.stdout) ?? { runs: 0, load: 0, cpus: 0 });
+	if (note) console.error(`oven › ${note}`);
+	if (exposed) console.error(`oven › https://${exposed.name}.${oven.domain} → port ${exposed.port} while it runs`);
+
+	// 2: the run, its output here; the session's input stays open as long as this process lives
+	const alive = new PassThrough();
 	let interrupted = false;
 	const onSignal = () => { interrupted = true; };
 	process.on("SIGINT", onSignal);
-	const { code } = await ssh(oven.host, script, { input: tarStream(spec.root, files), compress: true });
+	const { code } = await ssh(oven.host, attachScript(name, { remove, keep: spec.keep }), { input: alive });
 	process.off("SIGINT", onSignal);
+	alive.destroy();
 	if (interrupted) {
 		sshSync(oven.host, `docker rm -fv ${name} >/dev/null 2>&1`);
 		console.error(`oven › stopped, ${name} removed`);
@@ -138,7 +210,6 @@ docker start -a ${name}; c=$?; ${remove} exit $c`;
 	}
 	if (later && !spec.keep) sshSync(oven.host, `docker rm -fv ${name} >/dev/null 2>&1`);
 	if (spec.keep) console.error(`oven › kept: oven sh ${name} · oven debug ${name} · oven clean removes it`);
-	if (code === 125) console.error("oven › the container could not be created (image name? oven doctor)");
 	return code;
 }
 
