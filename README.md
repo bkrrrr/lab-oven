@@ -118,10 +118,15 @@ GitHub runner token, then builds:
 
 - `dev`, the oven: its own IP on your network, Docker, and Traefik with a wildcard certificate;
 - `ci`, a GitHub Actions runner that reaches the internet but not your network;
+- a network watchdog on the server: every 5 minutes it checks that the router answers. If not, it reconnects;
+  if that did not help 5 minutes later, it reboots the server, at most twice in 24 hours and never in the first
+  15 minutes after a boot. Past that limit (the router or the line is down) it only reconnects.
+  `journalctl -t lab-watchdog` on the server shows what it did. Old laptops' Wi-Fi can stall while it still
+  shows "connected", and with it the oven, whose network goes through it;
 - a `clean` snapshot of both, for `oven reset`.
 
 Then the oven is yours (config and your ssh key). Running it again repairs or completes a server.
-`--only check|runner|traefik|key|snapshot` does one part, `--answers lab.env` answers from a file.
+`--only check|runner|traefik|key|watchdog|snapshot` does one part, `--answers lab.env` answers from a file.
 
 An old Mac laptop as the server: `oven server` writes an installer that turns it into one.
 

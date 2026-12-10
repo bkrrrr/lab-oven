@@ -1,6 +1,6 @@
 {
   "name": "lab-oven",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "oven: put your project in, it comes out done. Run, test, deploy and look after your projects on your own oven: a Linux machine with Docker and Traefik, over ssh.",
   "type": "module",
   "bin": {

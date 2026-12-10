@@ -77,3 +77,14 @@ Open.
 - A run ends with its `oven run`: a watcher on the oven holds the ssh session's input and removes the run when
   that ends first (Ctrl-C, `kill -9`, a closed laptop). `oven clean` lists runs still running, with
   `oven stop <run>`.
+
+## The server's Wi-Fi stalls
+
+The lab server (an old MacBook, Broadcom BCM4331 with the `wl` driver) lost its network five times in a week:
+still "connected", no traffic, the oven unreachable with it (its network goes through the Wi-Fi). Sometimes it
+came back by itself, sometimes only a reboot at the laptop helped.
+
+**0.2.1:** `oven setup` installs a watchdog (`--only watchdog` on an existing server): every 5 minutes the router
+must answer; if not, reconnect; if still not, reboot, at most twice in 24 hours and not in the first 15 minutes
+after a boot. Past the limit it only reconnects, so a broken router cannot make the server reboot all day.
+An Ethernet cable is still the better fix.

@@ -11,7 +11,7 @@ import { loadOven, saveOven } from "./config.js";
 import { sshClose, sshInteractive, sshSync } from "./ssh.js";
 import { confirm, fail, ok, q, warn } from "./util.js";
 
-const STEPS = ["all", "check", "runner", "traefik", "key", "snapshot"];
+const STEPS = ["all", "check", "runner", "traefik", "key", "watchdog", "snapshot"];
 const script = () => readFileSync(resolve(fileURLToPath(import.meta.url), "../../server/lab-setup.sh"), "utf8");
 
 /** Your public ssh key, for ubuntu@dev (oven then logs in without a password). */

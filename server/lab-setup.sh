@@ -54,6 +54,117 @@ setup_key() {   # the given public key may log in as ubuntu@dev (oven then needs
   echo "ssh key added for ubuntu@dev"
 }
 
+# ---- watchdog: the server's own network (Wi-Fi drivers can stall while "connected") ----
+# Every 5 minutes: does the router answer? No: reconnect at once. Still no 5 minutes later: reboot, but at most
+# MAX_REBOOTS times in 24 hours and never in the first 15 minutes after a boot. Past that limit (the router or the
+# line is down, a reboot would not help) it only reconnects and logs. journalctl -t lab-watchdog shows what it did.
+watchdog_script() {
+  cat <<'WATCHDOG'
+#!/bin/bash
+# lab-watchdog (written by lab-setup.sh): keeps the server's network up. Run by lab-watchdog.timer every 5 minutes.
+set -u
+STATE=${LAB_WATCHDOG_STATE:-/var/lib/lab-watchdog}   # reboot times: kept across reboots
+RUN=${LAB_WATCHDOG_RUN:-/run/lab-watchdog}           # failed checks in a row: start again at each boot
+MAX_REBOOTS=${MAX_REBOOTS:-2}                        # per 24 hours
+MIN_UPTIME=${MIN_UPTIME:-900}                        # seconds after a boot before it may reboot again
+WAIT=${LAB_WATCHDOG_WAIT:-30}                        # seconds a reconnect gets
+mkdir -p "$STATE" "$RUN"
+log() { logger -t lab-watchdog "$*" 2>/dev/null; echo "$*"; }
+
+route=$(ip route show default 2>/dev/null | head -1)
+gw=$(awk '{for(i=1;i<NF;i++) if($i=="via"){print $(i+1); exit}}' <<<"$route")
+dev=$(awk '{for(i=1;i<NF;i++) if($i=="dev"){print $(i+1); exit}}' <<<"$route")
+dev=${dev:-${LAB_WATCHDOG_DEV:-}}
+[ -n "$dev" ] && echo "$dev" > "$STATE/dev" || dev=$(cat "$STATE/dev" 2>/dev/null || true)
+
+# the router (ping, or its DNS or web port: some drop ping), or the internet
+reachable() {
+  [ -n "$gw" ] || return 1
+  ping -c 3 -W 2 -q "$gw" >/dev/null 2>&1 && return 0
+  for target in "$gw/53" "$gw/80" "1.1.1.1/443"; do
+    timeout 3 bash -c "exec 3<>/dev/tcp/$target" >/dev/null 2>&1 && return 0
+  done
+  return 1
+}
+
+reconnect() {
+  [ -n "$dev" ] || { log "no network device known: nothing to reconnect"; return; }
+  log "reconnecting $dev"
+  if command -v nmcli >/dev/null && nmcli -t -f DEVICE device 2>/dev/null | grep -qx "$dev"; then
+    nmcli device disconnect "$dev" >/dev/null 2>&1; sleep 2; nmcli device connect "$dev" >/dev/null 2>&1
+  else
+    ip link set "$dev" down; sleep 2; ip link set "$dev" up
+    command -v networkctl >/dev/null && networkctl reconfigure "$dev" >/dev/null 2>&1
+  fi
+  sleep "$WAIT"
+  route=$(ip route show default 2>/dev/null | head -1)
+  gw=$(awk '{for(i=1;i<NF;i++) if($i=="via"){print $(i+1); exit}}' <<<"$route")
+}
+
+if reachable; then
+  [ -f "$RUN/fails" ] && log "network fine again (after $(cat "$RUN/fails") failed checks)"
+  rm -f "$RUN/fails"
+  exit 0
+fi
+
+fails=$(( $(cat "$RUN/fails" 2>/dev/null || echo 0) + 1 ))
+echo "$fails" > "$RUN/fails"
+log "router ${gw:-(no default route)} not reachable over ${dev:-?} (check $fails in a row)"
+
+if [ "$fails" -eq 1 ]; then
+  reconnect
+  if reachable; then log "fixed by reconnecting"; rm -f "$RUN/fails"; fi
+  exit 0
+fi
+
+# the second failed check in a row: reboot, within the limits
+now=$(date +%s)
+uptime=$(cut -d. -f1 "${LAB_WATCHDOG_UPTIME:-/proc/uptime}")
+recent=$(cat "$STATE/reboots" 2>/dev/null | awk -v now="$now" 'now - $1 < 86400 {n++} END {print n+0}')
+if [ "$uptime" -lt "$MIN_UPTIME" ]; then
+  log "no reboot: up only ${uptime}s"; reconnect
+elif [ "$recent" -ge "$MAX_REBOOTS" ]; then
+  log "no reboot: $recent in the last 24 hours already (limit $MAX_REBOOTS), the router or the line may be down; reconnecting only"
+  reconnect
+else
+  { cat "$STATE/reboots" 2>/dev/null | awk -v now="$now" 'now - $1 < 86400'; echo "$now"; } > "$STATE/reboots.new"
+  mv "$STATE/reboots.new" "$STATE/reboots"
+  log "rebooting (reboot $((recent + 1)) of at most $MAX_REBOOTS in 24 hours)"
+  ${LAB_WATCHDOG_REBOOT:-systemctl reboot}
+fi
+WATCHDOG
+}
+
+setup_watchdog() {
+  step "Network watchdog (every 5 minutes; reconnects, reboots at most twice a day)"
+  install -d -m 755 /opt/lab
+  watchdog_script > /opt/lab/lab-watchdog.sh && chmod 755 /opt/lab/lab-watchdog.sh
+  cat > /etc/systemd/system/lab-watchdog.service <<'EOF'
+[Unit]
+Description=lab watchdog: reconnect or reboot when the router stops answering
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/lab/lab-watchdog.sh
+EOF
+  cat > /etc/systemd/system/lab-watchdog.timer <<'EOF'
+[Unit]
+Description=lab watchdog every 5 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload
+  systemctl enable --now lab-watchdog.timer >/dev/null
+  /opt/lab/lab-watchdog.sh >/dev/null && echo "The router answers now; journalctl -t lab-watchdog shows what the watchdog does."
+}
+
 # ---- check: what is there (read-only; the lxd group is enough) ------------------
 check() {
   local ok=0
@@ -68,12 +179,14 @@ check() {
   say "$(exists dev && lxc exec dev -- docker info >/dev/null 2>&1 && echo yes || echo no)" "Docker in dev"
   say "$(traefik_configured && echo yes || echo no)" "Traefik configured in dev ${DOMAIN:-}"
   say "$(exists dev && lxc exec dev -- sh -c 'docker ps --filter ancestor=traefik:v3 -q | grep -q .' 2>/dev/null && echo yes || echo no)" "Traefik running"
+  say "$(systemctl is-active lab-watchdog.timer >/dev/null 2>&1 && echo yes || echo no)" "network watchdog (lab-watchdog.timer)"
   for c in ci dev; do
     say "$(exists $c && lxc query "/1.0/instances/$c/snapshots" 2>/dev/null | grep -q '/clean"' && echo yes || echo no)" "snapshot $c/clean"
   done
   return $ok
 }
 if [ "$STEP" = check ]; then check; exit $?; fi
+if [ "$STEP" = watchdog-script ]; then watchdog_script; exit 0; fi   # for the tests
 if [ "$STEP" = key ]; then setup_key; exit $?; fi      # the lxd group is enough
 
 [ "$(id -u)" -eq 0 ] || { echo "Run with: sudo bash $0 $STEP"; exit 1; }
@@ -265,6 +378,7 @@ case "$STEP" in
     setup_ci
     setup_dev
     setup_traefik keep
+    setup_watchdog
     take_snapshots
     cat <<EOF
 
@@ -279,5 +393,6 @@ EOF
   runner)   exists ci || { echo "ERROR: no container ci yet (sudo bash $0)"; exit 1; }; setup_runner ask ;;
   traefik)  ask DOMAIN "Domain of the apps"; keep_settings; setup_traefik ask ;;
   snapshot) take_snapshots ;;
-  *)        echo "Unknown step '$STEP' (all, check, runner, traefik, key, snapshot)"; exit 2 ;;
+  watchdog) setup_watchdog ;;
+  *)        echo "Unknown step '$STEP' (all, check, runner, traefik, key, watchdog, snapshot)"; exit 2 ;;
 esac

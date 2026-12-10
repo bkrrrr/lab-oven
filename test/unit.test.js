@@ -247,3 +247,58 @@ test("the install tries once more on a network error, and npm install when the l
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test("the network watchdog: reconnect first, then reboot, at most twice a day, never right after a boot", () => {
+	const dir = mkdtempSync(join(tmpdir(), "oven-watchdog-"));
+	try {
+		const script = spawnSync("bash", ["server/lab-setup.sh"], { env: { ...process.env, LAB_ONLY: "watchdog-script" }, encoding: "utf8" }).stdout;
+		writeFileSync(join(dir, "watchdog.sh"), script);
+		const bin = join(dir, "bin");
+		mkdirSync(bin);
+		const fake = (name, body) => writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+		fake("ip", `case "$*" in "route show default") echo "default via 10.0.0.1 dev wlan0 proto dhcp";; *) echo "$*" >> ${dir}/ip.log;; esac`);
+		fake("ping", `[ -f ${dir}/up ]`);
+		fake("timeout", "exit 1");
+		fake("logger", "exit 0");
+		fake("sleep", "exit 0");
+		fake("nmcli", "exit 1"); // NetworkManager does not know the device: ip link down/up
+		writeFileSync(join(dir, "uptime"), "5000.0 1.0");
+		const env = {
+			...process.env, PATH: `${bin}:${process.env.PATH}`, LAB_WATCHDOG_STATE: join(dir, "state"), LAB_WATCHDOG_RUN: join(dir, "run"),
+			LAB_WATCHDOG_UPTIME: join(dir, "uptime"), LAB_WATCHDOG_WAIT: "0", LAB_WATCHDOG_REBOOT: `touch ${dir}/rebooted`
+		};
+		const check = () => {
+			rmSync(join(dir, "rebooted"), { force: true });
+			const r = spawnSync("bash", [join(dir, "watchdog.sh")], { env, encoding: "utf8" });
+			assert.equal(r.status, 0, r.stderr);
+			return { out: r.stdout, rebooted: existsSync(join(dir, "rebooted")) };
+		};
+		writeFileSync(join(dir, "up"), "");
+		assert.deepEqual(check(), { out: "", rebooted: false });
+		rmSync(join(dir, "up"));
+		let c = check();
+		assert.match(c.out, /check 1 in a row/);
+		assert.match(c.out, /reconnecting wlan0/);
+		assert.match(readFileSync(join(dir, "ip.log"), "utf8"), /link set wlan0 down\nlink set wlan0 up/);
+		assert.equal(c.rebooted, false);
+		c = check();
+		assert.match(c.out, /rebooting \(reboot 1 of at most 2/);
+		assert.ok(c.rebooted);
+		rmSync(join(dir, "run"), { recursive: true }); // a boot empties /run
+		writeFileSync(join(dir, "uptime"), "300.0 1.0");
+		check();
+		c = check();
+		assert.match(c.out, /no reboot: up only 300s/);
+		assert.equal(c.rebooted, false);
+		writeFileSync(join(dir, "uptime"), "5000.0 1.0");
+		assert.ok(check().rebooted, "reboot 2");
+		c = check();
+		assert.match(c.out, /no reboot: 2 in the last 24 hours already/);
+		assert.equal(c.rebooted, false);
+		writeFileSync(join(dir, "up"), "");
+		assert.match(check().out, /network fine again \(after \d+ failed checks\)/);
+		assert.ok(!existsSync(join(dir, "run", "fails")));
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
