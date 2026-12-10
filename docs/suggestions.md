@@ -72,7 +72,9 @@ Open.
 **0.2.0:**
 
 - `oven up` waits until the app answers (`--wait 5m`, `--no-wait`); when its container stops or restarts, it shows
-  its last lines and exits with 1. Traefik's own 404 (no route yet) does not count as an answer.
+  its last lines and exits with 1. Traefik's own 404 (no route yet) does not count as an answer. 0.2.3: "ready"
+  is the app listening on its port, checked on the oven: without DNS for the domain (the setup test's VM) the URL
+  never answers here, and `oven up` waited 5 minutes for an app that ran.
 - The README says to use one `playwright test` with several projects, or `--get`.
 - A run ends with its `oven run`: a watcher on the oven holds the ssh session's input and removes the run when
   that ends first (Ctrl-C, `kill -9`, a closed laptop). `oven clean` lists runs still running, with

@@ -15,7 +15,7 @@ const HELP = `oven ${version}: put your project in the oven: your own Linux mach
                                         oven run npm test: npm, on the oven. The npm workspace, Playwright's image and
                                         Electron are found by themselves; test-results etc. come back here
   oven up <name>[:port] [-- command]    an app at https://<name>.<domain> (default: npm start, port 3000), from the
-                                        npm workspace as oven run (--folder: only this folder); waits until it answers
+                                        npm workspace as oven run (--folder: only this folder); waits until it listens
                                         and shows its last lines if it does not (--wait 5m, --no-wait)
   oven restart <name> · oven down <name> [-s] · oven stop <run>  (a run ends anyway when its oven run here ends)
   oven deploy [stack] [--dir folder]    a compose stack: the folder to the oven, docker compose up --build (oven help deploy)

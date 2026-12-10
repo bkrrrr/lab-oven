@@ -15,7 +15,7 @@ Needs Node 26, `ssh` and `tar`. The oven needs Docker and Traefik; `oven setup` 
 
 ```sh
 oven run npm test                  # any npm script: oven run npm run e2e
-oven up shop                       # npm start at https://shop.<domain>, once it answers
+oven up shop                       # npm start at https://shop.<domain>, once it listens
 oven up shop:5173 -- npm run dev -- --host
 oven down shop
 oven deploy                        # a compose stack (see Deploy)
@@ -30,8 +30,8 @@ No config. oven works out from the project:
 - **the results:** `test-results`, `playwright-report`, `blob-report` and `coverage` come back into your folder.
   Two `playwright test` commands in one run leave only the second's `test-results`: use one with several
   projects, or `--get` for the first one's folder.
-- **apps** (`oven up`) take the workspace along as well, and the command waits until the app answers. If it
-  stops or does not answer, you see its last lines.
+- **apps** (`oven up`) take the workspace along as well, and the command waits until the app listens on its port
+  (checked on the oven, so it works before DNS does). If it stops or does not listen, you see its last lines.
 
 A run lasts as long as `oven run` here does. Ctrl-C, a killed process or a closed laptop end it on the oven too:
 a watcher there notices that its ssh session is gone and removes the container. A run that outlived its timeout

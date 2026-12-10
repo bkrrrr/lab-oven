@@ -111,31 +111,37 @@ async function answerOf(url) {
 }
 
 /**
- * Waits until the app answers (below 502: Traefik says 502/504 while nothing listens), or its container stops or
- * restarts; on failure shows its last lines.
+ * Waits until the app listens on its port (asked on the oven, so it needs no DNS here), or its container stops
+ * or restarts; on failure shows its last lines. Then its URL once: Traefik may need a moment for the route.
  */
 async function waitForApp(oven, name, url, port, seconds) {
-	console.error(`oven › waiting for ${url} (installing, starting; --no-wait: not)`);
+	console.error(`oven › waiting for ${name} to listen on ${port} (installing, starting; --no-wait: not)`);
 	const end = Date.now() + seconds * 1000;
-	let answer = "";
+	const look = `s=$(docker inspect -f '{{.State.Running}} {{.RestartCount}} {{.State.ExitCode}} {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' ${name} 2>/dev/null) || exit 0
+echo "$s"; set -- $s; [ -n "\${4:-}" ] && timeout 2 bash -c "exec 3<>/dev/tcp/$4/${Number(port)}" 2>/dev/null && echo listens`;
 	for (;;) {
-		answer = await answerOf(url);
-		if (/^[1-4]\d\d$|^50[013]$/.test(answer)) {
-			console.log(url);
-			ok(`${name} answers (${answer})`);
-			return 0;
-		}
-		const st = sshSync(oven.host, `docker inspect -f '{{.State.Running}} {{.RestartCount}} {{.State.ExitCode}}' ${name} 2>/dev/null`).stdout.trim();
-		const [running, restarts, exit] = st.split(" ");
-		const gone = !st ? "is gone" : running !== "true" ? `stopped (exit ${exit})` : Number(restarts) > 0 ? `restarted ${restarts}×` : "";
+		const out = sshSync(oven.host, look).stdout.trim();
+		const [running, restarts, exit] = (out.split("\n")[0] ?? "").split(" ");
+		if (/\nlistens$/.test(out)) break;
+		const gone = !out ? "is gone" : running !== "true" ? `stopped (exit ${exit})` : Number(restarts) > 0 ? `restarted ${restarts}×` : "";
 		if (gone || Date.now() > end) {
-			bad(`${name} ${gone || `did not answer within ${age(seconds)} (last: ${answer})`}; its last lines:`);
+			bad(`${name} ${gone || `did not listen on ${port} within ${age(seconds)}`}; its last lines:`);
 			await ssh(oven.host, `docker logs --tail 30 ${name} 2>&1`);
 			console.error(`oven › it must listen on 0.0.0.0:$PORT (${port}); oven debug ${name} for more`);
 			return 1;
 		}
 		await new Promise((r) => setTimeout(r, 2000));
 	}
+	let answer = "";
+	for (const routeEnd = Date.now() + 30_000; ; await new Promise((r) => setTimeout(r, 2000))) {
+		answer = await answerOf(url);
+		if (!/^(no route|502|504|timeout|error|ECONNREFUSED)$/.test(answer) || Date.now() > routeEnd) break;
+	}
+	console.log(url);
+	if (/^[1-5]\d\d$/.test(answer)) ok(`${name} answers (${answer})`);
+	else if (answer === "ENOTFOUND") warn(`${name} listens, but ${new URL(url).hostname} does not resolve here: a wildcard DNS record *.${oven.domain} (oven doctor)`);
+	else warn(`${name} listens on the oven, but ${url} gives ${answer} (oven doctor)`);
+	return 0;
 }
 
 export async function restart(opts, args) {
