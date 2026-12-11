@@ -24,17 +24,22 @@ export function workspaceMembers(root, patterns) {
 	return [...out].sort();
 }
 
-/** The npm workspace `dir` is a member of: { root, members }, or null. */
+/**
+ * The npm workspace `dir` is a member of: { root, members }, or null. When more than one lists it (a repo that is
+ * a workspace of its own, inside a bigger one that lists its packages too), the one installed here: the nearest
+ * with node_modules, else the nearest.
+ */
 export function findWorkspace(dir) {
 	const here = resolve(dir);
+	const found = [];
 	for (let up = dirname(here); up !== dirname(up); up = dirname(up)) {
 		const pkg = readJson(join(up, "package.json"));
 		if (!pkg?.workspaces) continue;
 		const members = workspaceMembers(up, pkg.workspaces);
-		if (members.includes(here)) return { root: up, members };
-		return null; // the nearest workspace root does not list it: npm would not see one either
+		if (members.includes(here)) found.push({ root: up, members });
+		else if (!found.length) return null; // the nearest workspace root does not list it: npm would not see one either
 	}
-	return null;
+	return found.find((ws) => isDir(join(ws.root, "node_modules"))) ?? found[0] ?? null;
 }
 
 /**
@@ -51,7 +56,7 @@ export function workspaceFiles(ws) {
 		const prefix = relative(ws.root, m);
 		for (const f of folderFiles(m)) if (!f.endsWith("/")) files.push(`${prefix}/${f}`);
 	}
-	return files;
+	return [...new Set(files)]; // a member inside another (a repo's own workspace listed too) comes once
 }
 
 /** The project's dependencies by name (dependencies, devDependencies, optionalDependencies). */

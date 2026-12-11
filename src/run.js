@@ -18,6 +18,7 @@ import { fail, q } from "./util.js";
 
 // --prefer-offline: what the shared npm cache (the volume oven-npm) holds is not checked with the registry again
 const QUIET = "--prefer-offline --no-audit --no-fund --loglevel=error";
+const ONLINE = QUIET.replace("--prefer-offline", "--prefer-online");
 /** npm's errors that a second try usually gets past (a dropped connection, a cut-off download). */
 export const NET_ERRORS = "ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|socket hang up|Invalid response body|network";
 /** npm retries a failed download more often than its default (2), and waits longer between tries. */
@@ -84,13 +85,18 @@ console.log(h.digest("hex").slice(0, 16));`;
  */
 export function installStep(install = "auto", { electron = false, cache = "", quiet = false, modules = MODULES } = {}) {
 	if (install === "none" || install === false) return "";
-	// a network error: the same install once more; npm ci failing otherwise: the lockfile is out of step, npm install
-	const ci = `npm ci ${QUIET} || { touch /tmp/oven-no-keep; if grep -qE ${q(NET_ERRORS)} /tmp/oven-install.log; then echo 'oven › install: a network error, once more' >&3; npm ci ${QUIET}; else echo 'oven › npm ci failed (lockfile out of step?), npm install' >&3; npm install ${QUIET}; fi; }`;
+	// a failed install: a network error, the same once more; a version newer than the package lists in npm's
+	// cache (--prefer-offline), once more asking the registry; npm ci failing otherwise: the lockfile is out of
+	// step, npm install
+	const again = (c) => `if grep -qE ${q(NET_ERRORS)} /tmp/oven-install.log; then echo 'oven › install: a network error, once more' >&3; ${c} ${QUIET}; elif grep -qE 'ETARGET|notarget' /tmp/oven-install.log; then echo 'oven › install: a version newer than the npm cache knows, asking the registry' >&3; ${c} ${ONLINE}; else`;
+	const ci = `npm ci ${QUIET} || { touch /tmp/oven-no-keep; ${again("npm ci")} echo 'oven › npm ci failed (lockfile out of step?), npm install' >&3; npm install ${QUIET}; fi; }`;
+	const plain = `npm install ${QUIET} || { ${again("npm install")} npm install ${QUIET}; fi; }`;
 	const cmd = install === "auto"
-		? `if [ -f package-lock.json ]; then ${ci}; elif [ -f package.json ]; then npm install ${QUIET} || npm install ${QUIET}; fi`
+		? `if [ -f package-lock.json ]; then ${ci}; elif [ -f package.json ]; then ${plain}; fi`
 		: install;
 	const env = electron ? "export ELECTRON_SKIP_BINARY_DOWNLOAD=1; " : "";
-	const fix = install === "auto" ? `; if [ -f package-lock.json ]; then node -e ${q(PLATFORM_FIX)}; fi` : "";
+	// only after an install that worked: its exit code is the step's
+	const fix = install === "auto" ? ` && { if [ -f package-lock.json ]; then node -e ${q(PLATFORM_FIX)}; fi; }` : "";
 	let body = `${env}${cmd}${fix}`;
 	if (install === "auto" && cache) {
 		const key = `k=; if [ -f package-lock.json ] && [ -d ${modules} ]; then k=$(node -e ${q(KEY)} ${q(cache)}) || k=; fi`;

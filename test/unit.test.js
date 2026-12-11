@@ -135,6 +135,30 @@ test("detected: the npm workspace (members may be repos of their own), Playwrigh
 	}
 });
 
+test("a repo that is a workspace of its own inside a bigger one: the one installed here, its files once", async () => {
+	const { detect } = await import("../src/detect.js");
+	const root = mkdtempSync(join(tmpdir(), "oven-nested-"));
+	try {
+		const write = (path, text = "{}") => { mkdirSync(join(root, path, ".."), { recursive: true }); writeFileSync(join(root, path), text); };
+		write("package.json", JSON.stringify({ private: true, workspaces: ["packages/*", "packages/repo/core"] }));
+		write("packages/lib/package.json");
+		write("packages/repo/package.json", JSON.stringify({ private: true, workspaces: ["core", "ui"] }));
+		write("packages/repo/core/package.json");
+		write("packages/repo/core/index.js", "");
+		write("packages/repo/ui/package.json");
+		execFileSync("git", ["init", "-q"], { cwd: join(root, "packages/repo") });
+		assert.equal(detect(join(root, "packages/repo/core")).workspace, join(root, "packages/repo"), "none installed: the nearest");
+		mkdirSync(join(root, "node_modules"));
+		const outer = detect(join(root, "packages/repo/core"));
+		assert.equal(outer.workspace, root, "installed at the outer root: that one");
+		assert.equal(outer.cwd, "packages/repo/core");
+		assert.equal(outer.files.filter((f) => f === "packages/repo/core/index.js").length, 1);
+		assert.ok(outer.files.includes("packages/lib/package.json"));
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
 test("Electron: no binary at install; a display only where there is none", () => {
 	assert.match(installStep("auto", { electron: true }), /ELECTRON_SKIP_BINARY_DOWNLOAD=1/);
 	assert.match(installStep("auto"), /npm ci .*\|\| \{ .*npm install/);
@@ -245,6 +269,34 @@ test("the install tries once more on a network error, and npm install when the l
 		assert.equal(r.status, 0, r.stderr);
 		assert.match(r.stderr, /a network error, once more/);
 		assert.equal(readFileSync(n, "utf8").trim(), "2");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("a failed install stops the run; a version npm's cache does not know yet is asked of the registry", () => {
+	const dir = mkdtempSync(join(tmpdir(), "oven-install-"));
+	try {
+		writeFileSync(join(dir, "package.json"), "{}");
+		const calls = join(dir, "calls");
+		const run = (npm, lock) => {
+			writeFileSync(join(dir, "npm"), `#!/bin/sh\necho "$*" >> ${calls}\n${npm}\n`, { mode: 0o755 });
+			rmSync(calls, { force: true });
+			if (lock) writeFileSync(join(dir, "package-lock.json"), "{}"); else rmSync(join(dir, "package-lock.json"), { force: true });
+			const r = spawnSync("sh", ["-c", `set -e\n${installStep("auto")}\necho AFTER`], { cwd: dir, encoding: "utf8", env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+			return { ...r, calls: readFileSync(calls, "utf8").trim().split("\n") };
+		};
+		for (const lock of [false, true]) {
+			const failed = run(`echo "npm error code E404" >&2; exit 1`, lock);
+			assert.notEqual(failed.status, 0, `lockfile ${lock}: a failed install must stop the run`);
+			assert.match(failed.stderr, /the install failed/);
+			assert.doesNotMatch(failed.stdout, /AFTER/);
+		}
+		// fails with ETARGET as long as it prefers its cache
+		const online = run(`case "$*" in *--prefer-online*) exit 0;; esac; echo "npm error code ETARGET" >&2; exit 1`, false);
+		assert.equal(online.status, 0, online.stderr);
+		assert.match(online.stderr, /newer than the npm cache knows, asking the registry/);
+		assert.match(online.calls.at(-1), /^install --prefer-online/);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
