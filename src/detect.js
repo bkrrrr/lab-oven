@@ -2,8 +2,9 @@
 // folder belongs to (sent whole, as npm sees it here), and from its dependencies the image (Playwright's) and
 // Electron (unpacked so it starts on old CPUs, a virtual display).
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-import { folderFiles, gitFiles } from "./pack.js";
+import { dirname, join, posix, relative, resolve, sep } from "node:path";
+import { folderFiles, gitFiles, walkFiles } from "./pack.js";
+import { fail } from "./util.js";
 
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } };
 const isDir = (path) => { try { return statSync(path).isDirectory(); } catch { return false; } };
@@ -72,6 +73,36 @@ export function detect(dir, { folderOnly = false } = {}) {
 	const ws = folderOnly ? null : findWorkspace(dir);
 	if (!ws) return { ...found, root: dir, cwd: ".", installAt: ".", workspace: null };
 	return { ...found, root: ws.root, files: workspaceFiles(ws), cwd: relative(ws.root, dir), installAt: ".", workspace: ws.root };
+}
+
+const inside = (path, dir) => path === dir || path.startsWith(dir.endsWith(sep) ? dir : dir + sep);
+
+/**
+ * --add: more folders go along, at the same place relative to the project as here. A folder inside what goes
+ * goes as it is (built output git ignores, but node_modules); one outside as git would commit it (a sibling repo),
+ * and then the container's /app is the folder both are in. Added folders are not installed.
+ * @param {ReturnType<typeof detect>} found
+ * @param {string[]} folders
+ */
+export function addFolders(found, folders) {
+	const root = found.root;
+	const dirs = folders.map((f) => resolve(f));
+	for (const d of dirs) if (!isDir(d)) fail(`--add ${d}: no such folder`);
+	let base = root;
+	for (const d of dirs) while (!inside(d, base)) base = dirname(base);
+	const lead = relative(base, root);
+	const files = new Set((found.files ?? folderFiles(root)).map((f) => (lead ? `${lead}/${f}` : f)));
+	const added = [];
+	for (const d of dirs) {
+		const list = inside(d, root) && !existsSync(join(d, ".git")) ? walkFiles(d) : folderFiles(d);
+		const prefix = relative(base, d);
+		for (const f of list) files.add(prefix ? `${prefix}/${f}` : f);
+		added.push({ dir: d, files: list.length });
+	}
+	return {
+		...found, root: base, files: [...files], added,
+		cwd: posix.join(lead || ".", found.cwd), installAt: posix.join(lead || ".", found.installAt)
+	};
 }
 
 /** Folders a test run leaves that come back here, as after a run here. */

@@ -23,33 +23,82 @@ export const NET_ERRORS = "ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|socket ha
 /** npm retries a failed download more often than its default (2), and waits longer between tries. */
 export const NPM_ENV = { NPM_CONFIG_UPDATE_NOTIFIER: "false", NPM_CONFIG_FETCH_RETRIES: "5", NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: "2000" };
 
-/** "playwright" as the image the project's Playwright needs (its browsers match), any other name as it is. */
+const PLAYWRIGHT = ["playwright", "@playwright/test", "playwright-core"];
+const playwrightImage = (version) => `mcr.microsoft.com/playwright:v${version}-noble`;
+
+/**
+ * "playwright" as the image the project's Playwright needs (its browsers match), any other name as it is. The
+ * version comes from node_modules, or without them from package-lock.json (a repo not installed here).
+ */
 export function resolveImage(image, from, fallback) {
 	if (!image || image === "node") return fallback;
 	if (image !== "playwright") return image;
 	for (let dir = resolve(from); ; dir = dirname(dir)) {
-		for (const pkg of ["playwright", "@playwright/test", "playwright-core"]) {
+		for (const pkg of PLAYWRIGHT) {
 			const file = join(dir, "node_modules", pkg, "package.json");
-			if (existsSync(file)) return `mcr.microsoft.com/playwright:v${JSON.parse(readFileSync(file, "utf8")).version}-noble`;
+			if (existsSync(file)) return playwrightImage(JSON.parse(readFileSync(file, "utf8")).version);
 		}
-		if (dirname(dir) === dir) fail("--image playwright: no playwright installed here (npm install first, or name the image)");
+		const lock = join(dir, "package-lock.json");
+		if (existsSync(lock)) {
+			const packages = JSON.parse(readFileSync(lock, "utf8")).packages ?? {};
+			for (const pkg of PLAYWRIGHT) if (packages[`node_modules/${pkg}`]?.version) return playwrightImage(packages[`node_modules/${pkg}`].version);
+		}
+		if (dirname(dir) === dir) fail("--image playwright: no playwright here, installed or in package-lock.json (name the image)");
 	}
 }
+
+/** Where the installed node_modules are kept, per lockfile (the volume oven-modules); KEEP of them stay. */
+export const MODULES = "/root/.oven-modules";
+const KEEP = 4;
+// npm ci also runs the install scripts of the project's own packages (the root and its workspaces: prepare,
+// postinstall, …), which may write outside node_modules: after unpacking they run, as npm ci runs them
+const OWN_SCRIPTS = `const fs = require("fs"), path = require("path"), cp = require("child_process");
+const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8")).packages ?? {};
+for (const dir of Object.keys(lock).filter((k) => !k.includes("node_modules/"))) {
+	let scripts = {};
+	try { scripts = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")).scripts ?? {}; } catch {}
+	for (const s of ["preinstall", "install", "postinstall", "prepare"]) if (scripts[s]) {
+		console.error("oven › " + (dir || ".") + ": npm run " + s);
+		cp.execFileSync("npm", ["run", s], { cwd: dir || ".", stdio: "inherit" });
+	}
+}`;
+
+// the key of kept node_modules: the image, the folder, the lockfile and the dependencies the project's own
+// package.json files ask for (a lockfile out of step with them is npm ci's to find, so it gets no match)
+const KEY = `const fs = require("fs"), path = require("path"), h = require("crypto").createHash("sha256");
+const text = fs.readFileSync("package-lock.json", "utf8");
+h.update(process.argv[1] + "\\n" + process.cwd() + "\\n" + text);
+for (const dir of Object.keys(JSON.parse(text).packages ?? { "": {} }).filter((k) => !k.includes("node_modules/"))) {
+	try {
+		const p = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+		h.update(JSON.stringify([dir, p.dependencies, p.devDependencies, p.optionalDependencies, p.peerDependencies, p.overrides, p.workspaces]));
+	} catch {}
+}
+console.log(h.digest("hex").slice(0, 16));`;
 
 /**
  * The install step: auto (npm ci with a lockfile, npm install when there is none or it is out of step), none, or a
  * command of your own. With Electron its binary is not fetched here (its unzip crashes on old CPUs): see ELECTRON.
+ * With `cache` (the image's name) auto keeps what npm ci installed, per lockfile, image and folder, and the next
+ * run with the same lockfile unpacks that instead of installing, then runs the project's own install scripts.
  */
-export function installStep(install = "auto", { electron = false } = {}) {
+export function installStep(install = "auto", { electron = false, cache = "", quiet = false, modules = MODULES } = {}) {
 	if (install === "none" || install === false) return "";
 	// a network error: the same install once more; npm ci failing otherwise: the lockfile is out of step, npm install
-	const ci = `npm ci ${QUIET} || { if grep -qE ${q(NET_ERRORS)} /tmp/oven-install.log; then echo 'oven › install: a network error, once more' >&3; npm ci ${QUIET}; else echo 'oven › npm ci failed (lockfile out of step?), npm install' >&3; npm install ${QUIET}; fi; }`;
+	const ci = `npm ci ${QUIET} || { touch /tmp/oven-no-keep; if grep -qE ${q(NET_ERRORS)} /tmp/oven-install.log; then echo 'oven › install: a network error, once more' >&3; npm ci ${QUIET}; else echo 'oven › npm ci failed (lockfile out of step?), npm install' >&3; npm install ${QUIET}; fi; }`;
 	const cmd = install === "auto"
 		? `if [ -f package-lock.json ]; then ${ci}; elif [ -f package.json ]; then npm install ${QUIET} || npm install ${QUIET}; fi`
 		: install;
 	const env = electron ? "export ELECTRON_SKIP_BINARY_DOWNLOAD=1; " : "";
 	const fix = install === "auto" ? `; if [ -f package-lock.json ]; then node -e ${q(PLATFORM_FIX)}; fi` : "";
-	return `echo 'oven › install' >&2; ( ${env}${cmd}${fix} ) 3>&2 >/tmp/oven-install.log 2>&1 || { echo 'oven: the install failed:' >&2; tail -40 /tmp/oven-install.log >&2; exit 1; }`;
+	let body = `${env}${cmd}${fix}`;
+	if (install === "auto" && cache) {
+		const key = `k=; if [ -f package-lock.json ] && [ -d ${modules} ]; then k=$(node -e ${q(KEY)} ${q(cache)}) || k=; fi`;
+		const keep = `if [ -n "$k" ] && [ ! -e /tmp/oven-no-keep ]; then find . -name node_modules -type d -prune > /tmp/oven-nm; t=${modules}/$k.tar.$$; tar -cf "$t" -T /tmp/oven-nm && mv "$t" ${modules}/$k.tar || rm -f "$t"; ls -t ${modules}/*.tar | tail -n +${KEEP + 1} | xargs -r rm -f; fi`;
+		body = `rm -f /tmp/oven-no-keep; ${key}; if [ -n "$k" ] && [ -f ${modules}/$k.tar ]; then echo 'oven › node_modules as installed before for this lockfile (--no-cache: install)' >&3; tar -xf ${modules}/$k.tar && touch ${modules}/$k.tar && node -e ${q(OWN_SCRIPTS)}; else ( ${body} ) && { ${keep}; }; fi`;
+	}
+	const start = quiet ? "" : "echo 'oven › install' >&2; ";
+	return `${start}( ${body} ) ${quiet ? "3>/dev/null" : "3>&2"} >/tmp/oven-install.log 2>&1 || { echo 'oven: the install failed:' >&2; tail -40 /tmp/oven-install.log >&2; exit 1; }`;
 }
 
 // A lockfile written on a Mac may lack the Linux builds of native tools (rolldown, esbuild, lightningcss: npm
@@ -83,7 +132,8 @@ fi`;
 
 /**
  * The script the container runs.
- * @param {{ command: string, cwd?: string, installAt?: string, install?: string, electron?: boolean, xvfb?: boolean|"auto" }} spec
+ * @param {{ command: string, cwd?: string, installAt?: string, install?: string, electron?: boolean, xvfb?: boolean|"auto",
+ *   cache?: string, quiet?: boolean }} spec
  */
 export function innerScript(spec) {
 	const cwd = `/app/${spec.cwd ?? "."}`;
@@ -94,9 +144,9 @@ export function innerScript(spec) {
 	return [
 		"set -e",
 		`cd /app/${spec.installAt ?? spec.cwd ?? "."}`,
-		installStep(spec.install, { electron: spec.electron }),
+		installStep(spec.install, { electron: spec.electron, cache: spec.cache, quiet: spec.quiet }),
 		`cd ${cwd}`,
-		spec.electron ? ELECTRON : "",
+		spec.electron ? (spec.quiet ? ELECTRON.replace("echo 'oven › electron' >&2", ":") : ELECTRON) : "",
 		"set +e",
 		command
 	].filter(Boolean).join("\n");
@@ -145,11 +195,21 @@ docker start -a ${name}; c=$?; touch ${done}; ${remove} exit $c`;
 }
 
 /**
+ * At the timeout: what is still running in the run (from /proc, as images may lack ps), but oven's own processes.
+ * A command that does not end is often waiting for a process it started (a server, an open pipe).
+ */
+export const STILL_RUNNING = `echo "oven › the timeout ($1 s) is up and the command has not ended; still running:" >&2; for d in /proc/[0-9]*; do a=$(tr '\\0' ' ' <"$d/cmdline" 2>/dev/null | head -1 | cut -c1-160); case "$a" in ""|/sbin/docker-init*|"sh -c if command -v timeout"*|"sh -c set -e"*|"timeout -k 10"*|"tr "*|"head -1"*|"cut -c1-160"*) ;; *) echo "  \${d#/proc/} $a" >&2;; esac; done`;
+
+/** The container's command: the script ($2) within the timeout ($1 seconds), with STILL_RUNNING shortly before it. */
+export const WRAP = `if command -v timeout >/dev/null 2>&1; then ( s=$(( $1 - 3 )); [ "$s" -lt 1 ] && s=1; sleep "$s"; ${STILL_RUNNING} ) & w=$!; timeout -k 10 "$1" sh -c "$2"; c=$?; kill $w 2>/dev/null; exit $c; else exec sh -c "$2"; fi`;
+
+/**
  * Runs on the oven.
  * @param {object} oven  the oven config
  * @param {{ root: string, files?: string[], command: string, cwd?: string, installAt?: string, install?: string, image: string,
  *   electron?: boolean, xvfb?: boolean|"auto", env?: Record<string, string>, get?: string[], expose?: string,
- *   keep?: boolean, results?: string[], here?: string, timeout: number, project: string, out: string }} spec
+ *   keep?: boolean, results?: string[], here?: string, timeout: number, project: string, out: string,
+ *   cache?: string, quiet?: boolean }} spec  cache: the image's name, to keep node_modules (installStep)
  * @returns {Promise<number>} the command's exit code
  */
 export async function runOnOven(oven, spec) {
@@ -162,20 +222,20 @@ export async function runOnOven(oven, spec) {
 	const env = Object.entries({
 		...(process.stdout.isTTY ? { FORCE_COLOR: "1" } : {}), ...NPM_ENV, CI: "1", ...(exposed ? { PORT: exposed.port } : {}), ...spec.env
 	}).map(([k, v]) => `-e ${q(`${k}=${v}`)}`).join(" ");
-	const wrap = `if command -v timeout >/dev/null 2>&1; then exec timeout -k 10 "$1" sh -c "$2"; else exec sh -c "$2"; fi`;
 	const create = [
 		"docker create", `--name ${name}`, "--init", `--network ${q(oven.network)}`,
 		labels({
 			"oven.kind": "run", "oven.project": spec.project, "oven.timeout": String(spec.timeout),
 			...(exposed ? traefikLabels(exposed.name, oven.domain, exposed.port) : {})
 		}), env,
-		"-v oven-npm:/root/.npm", spec.electron ? "-v oven-electron:/root/.cache/electron" : "", "-v /app", "-w /app",
-		q(spec.image), "sh -c", q(wrap), "oven", String(spec.timeout), q(innerScript(spec))
+		"-v oven-npm:/root/.npm", spec.cache ? `-v oven-modules:${MODULES}` : "", spec.electron ? "-v oven-electron:/root/.cache/electron" : "", "-v /app", "-w /app",
+		q(spec.image), "sh -c", q(WRAP), "oven", String(spec.timeout), q(innerScript(spec))
 	].filter(Boolean).join(" ");
 	const later = spec.get?.length || spec.results?.length; // files to copy out first
 	const remove = spec.keep || later ? "" : `docker rm -fv ${name} >/dev/null 2>&1;`;
 
-	console.error(`oven › ${name} · ${spec.image} · ${files.length} files`);
+	const say = (text) => { if (!spec.quiet) console.error(`oven › ${text}`); };
+	say(`${name} · ${spec.image} · ${files.length} files`);
 	// 1: the container with the files in it (the session's input is the files); how busy the oven is
 	const made = await ssh(oven.host, `${BUSY}; ${create} >/dev/null || exit 125; docker cp - ${name}:/app || { docker rm -fv ${name} >/dev/null 2>&1; exit 125; }`,
 		{ input: tarStream(spec.root, files), compress: true, capture: true });
@@ -184,7 +244,7 @@ export async function runOnOven(oven, spec) {
 		return made.code;
 	}
 	const note = busyNote(parseBusy(made.stdout) ?? { runs: 0, load: 0, cpus: 0 });
-	if (note) console.error(`oven › ${note}`);
+	if (note) say(note);
 	if (exposed) console.error(`oven › https://${exposed.name}.${oven.domain} → port ${exposed.port} while it runs`);
 
 	// 2: the run, its output here; the session's input stays open as long as this process lives
@@ -200,7 +260,8 @@ export async function runOnOven(oven, spec) {
 		console.error(`oven › stopped, ${name} removed`);
 		return 130;
 	}
-	if (spec.results?.length) await copyResults(oven.host, name, `/app/${spec.cwd ?? "."}`, spec.results, spec.here);
+	if (code === 124) console.error(`oven › ended by its timeout (${spec.timeout} s, --timeout): its command did not end (above: what was still running)`);
+	if (spec.results?.length) await copyResults(oven.host, name, `/app/${spec.cwd ?? "."}`, spec.results, spec.here, say);
 	if (spec.get?.length) {
 		const out = join(spec.out, id);
 		mkdirSync(out, { recursive: true });
@@ -218,7 +279,7 @@ export async function runOnOven(oven, spec) {
  * The result folders the run left in its folder (test-results, playwright-report, …) come back into `here`, each
  * replacing the one here, as after a run here.
  */
-async function copyResults(host, name, dir, folders, here) {
+async function copyResults(host, name, dir, folders, here, say) {
 	const script = `t=$(mktemp -d) && for d in ${folders.map(q).join(" ")}; do docker cp ${q(name)}:${q(dir)}/"$d" "$t/" >/dev/null 2>&1 || true; done; tar -C "$t" -cf - .; rm -rf "\${t:?}"`;
 	const stage = mkdtempSync(join(tmpdir(), "oven-results-"));
 	try {
@@ -231,7 +292,7 @@ async function copyResults(host, name, dir, folders, here) {
 			if (!existsSync(join(stage, d))) continue;
 			rmSync(join(here, d), { recursive: true, force: true });
 			try { renameSync(join(stage, d), join(here, d)); } catch { cpSync(join(stage, d), join(here, d), { recursive: true }); }
-			console.error(`oven › ${d}/ → here`);
+			say(`${d}/ → here`);
 		}
 	} finally {
 		rmSync(stage, { recursive: true, force: true });

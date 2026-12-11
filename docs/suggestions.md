@@ -90,3 +90,35 @@ came back by itself, sometimes only a reboot at the laptop helped.
 must answer; if not, reconnect; if still not, reboot, at most twice in 24 hours and not in the first 15 minutes
 after a boot. Past the limit it only reconnects, so a broken router cannot make the server reboot all day.
 An Ethernet cable is still the better fix.
+
+## Setting up the Abnamo test environment (December 2026)
+
+App repos outside the npm workspace, a CAP system, its apps built from GitHub. **Done in 0.2.5**, as noted.
+
+- **Playwright's image from the lockfile.** `oven run --folder` in a repo that uses Playwright but has no
+  `node_modules` here picked `node:26`, and the tests failed ("Executable doesn't exist"); `--image playwright`
+  refused too ("no playwright installed here"). The workaround was `--image mcr.microsoft.com/playwright:v1.64.1-noble`.
+
+  **0.2.5:** the version comes from `node_modules`, or else from `package-lock.json`.
+- **A run that does not end.** A check that started a server (`npm run serve`, CAP as its child) and only
+  killed `npm` kept the run waiting until its timeout. Tried: oven already ends a run when its command ends,
+  background processes included (`sh -c 'sleep 300 &'` ends at once); here the command itself did not end,
+  as node waited on the server's open pipes.
+
+  **0.2.5:** shortly before the timeout, the run lists what is still running, and `oven run` says that the
+  timeout ended it.
+- **Folders git would not send.** A folder goes as git would commit it, which leaves out built output
+  (`app/<id>/`, gitignored) and sibling repos outside the npm workspace.
+
+  **0.2.5:** `--add <folder>`, at its place relative to the project. A folder inside the project goes as it is
+  (but `node_modules`); one outside as git would commit it, and `/app` is then the folder both are in.
+- **The workspace install.** A bare `oven run -- true` in the archsoft workspace took about 50 s. With the
+  shared npm cache warm, `--prefer-offline` made no measurable difference (48 and 54 s without it, 60 and 57 s
+  with it): the time goes to `npm ci` unpacking `node_modules`.
+
+  **0.2.5:** what `npm ci` installed is kept per lockfile, image and folder (the volume `oven-modules`, the
+  last 4) and unpacked by the next run; `--no-cache` installs anyway, `oven clean` empties it. Projects with
+  install scripts of their own (`prepare`, `postinstall`) are installed every time.
+- **Output in pipes.** Piped into `tail` or `grep`, the `oven ›` lines had to be filtered out.
+
+  **0.2.5:** `-q`, `--quiet`: only the command's output (errors of oven itself still show).

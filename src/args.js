@@ -2,9 +2,9 @@
 // the leading ones (oven run npm test --watch: --watch is npm's), or after --.
 import { OvenError } from "./util.js";
 
-const VALUES = new Set(["image", "install", "env", "get", "timeout", "dir", "since", "tail", "host", "domain", "server", "wait", "only", "answers", "expose"]);
-const MULTI = new Set(["env", "get"]);
-const ALIAS = { f: "follow", s: "silent", y: "yes", t: "timestamps", h: "help", a: "all", e: "env", g: "global" };
+const VALUES = new Set(["image", "install", "env", "get", "add", "timeout", "dir", "since", "tail", "host", "domain", "server", "wait", "only", "answers", "expose"]);
+const MULTI = new Set(["env", "get", "add"]);
+const ALIAS = { f: "follow", s: "silent", y: "yes", t: "timestamps", h: "help", a: "all", e: "env", g: "global", q: "quiet" };
 export const REST = { run: 0, up: 1, exec: 1 };
 
 /**

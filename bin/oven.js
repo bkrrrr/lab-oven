@@ -24,7 +24,8 @@ const HELP = `oven ${version}: put your project in the oven: your own Linux mach
   oven ps                               the containers only
   oven logs <name> [-f] [--since 10m] [--tail 100]
   oven sh <name> · oven exec <name> -- <command> · oven debug <name>
-  oven clean [--all] [--dry-run] [--yes]  left over runs, exited containers, old images and build cache
+  oven clean [--all] [--dry-run] [--yes]  left over runs, exited containers, old images and build cache, the npm
+                                        cache and the kept node_modules
   oven reboot [--oven] [--yes]          restarts all apps and stacks; --oven: the oven itself
   oven reset [--yes]                    the oven back to its clean snapshot (on the LXD server)
   oven agent [-g] [--print]             oven's instructions into this project's CLAUDE.md / AGENTS.md; again: updates them.
@@ -40,9 +41,14 @@ Setting up an oven:
   oven server [folder]                 the setup scripts as files (also the installer for an old Mac laptop)
 
 Options of run:
-  --image <name|playwright|node>   default: Playwright's image if the project uses it, else node:26 (DEV_IMAGE)
+  --image <name|playwright|node>   default: Playwright's image if the project uses it (its version from
+                                   node_modules or package-lock.json), else node:26 (DEV_IMAGE)
   --folder                         only this folder, not the npm workspace it belongs to
-  --install auto|none|"<command>"  auto: npm ci with a lockfile, else npm install
+  --add <folder>                   this folder too, at its place relative to the project: one inside as it is
+                                   (gitignored output), one outside as git would commit it (a sibling repo)
+  --install auto|none|"<command>"  auto: npm ci with a lockfile, else npm install; node_modules installed by
+                                   npm ci are kept per lockfile and unpacked next time (--no-cache: install)
+  -q, --quiet                      only the command's own output, no oven › lines (for pipes)
   --get <path>                     also copy this out of the container afterwards (into .oven/runs/<id>/)
   --keep                           leave the container (oven sh, oven debug; oven clean removes it)
   --expose <name>[:port]           https://<name>.<domain> to the run's port while it runs (PORT is set; default 3000)

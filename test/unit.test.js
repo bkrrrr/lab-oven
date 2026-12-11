@@ -8,7 +8,7 @@ import { parse, REST } from "../src/args.js";
 import { q, shellLine, duration, age, stripAnsi } from "../src/util.js";
 import { describe as describeContainer, leftover, find } from "../src/docker.js";
 import { gitFiles } from "../src/pack.js";
-import { attachScript, busyNote, innerScript, installStep, nameAndPort, parseBusy, PLATFORM_FIX, resolveImage, traefikLabels } from "../src/run.js";
+import { attachScript, busyNote, innerScript, installStep, nameAndPort, parseBusy, PLATFORM_FIX, resolveImage, traefikLabels, WRAP } from "../src/run.js";
 import { loadProject, projectName } from "../src/config.js";
 
 test("options before the command; the command keeps its own", () => {
@@ -303,4 +303,92 @@ test("the network watchdog: reconnect first, then reboot, at most twice a day, n
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
+});
+
+const has = (cmd) => spawnSync("sh", ["-c", `command -v ${cmd}`]).status === 0;
+
+test("Playwright's image from package-lock.json when it is not installed here; --add and --quiet as options", () => {
+	const dir = mkdtempSync(join(tmpdir(), "oven-image-"));
+	try {
+		writeFileSync(join(dir, "package-lock.json"), JSON.stringify({ packages: { "": {}, "node_modules/@playwright/test": { version: "1.64.1" } } }));
+		mkdirSync(join(dir, "webapp"));
+		assert.equal(resolveImage("playwright", join(dir, "webapp"), "node:26"), "mcr.microsoft.com/playwright:v1.64.1-noble");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+	assert.deepEqual(parse(["--add", "../x", "--add=app/y", "-q", "npm", "test"], REST.run), { opts: { add: ["../x", "app/y"], quiet: true }, args: ["npm", "test"] });
+	assert.ok(installStep("auto").startsWith("echo 'oven › install'"));
+	assert.ok(!installStep("auto", { quiet: true }).startsWith("echo"));
+	assert.match(installStep("auto", { quiet: true }), /3>\/dev\/null/);
+});
+
+test("--add: gitignored output as it is, a sibling repo as git would commit it, /app then the folder both are in", async () => {
+	const { addFolders, detect } = await import("../src/detect.js");
+	const base = mkdtempSync(join(tmpdir(), "oven-add-"));
+	try {
+		const write = (path, text = "") => { mkdirSync(join(base, path, ".."), { recursive: true }); writeFileSync(join(base, path), text); };
+		write("system/package.json", "{}");
+		write("system/.gitignore", "app/built/\n");
+		write("system/app/built/index.js");
+		write("system/app/built/node_modules/x.js");
+		write("apps/one/webapp/a.js");
+		write("apps/one/.gitignore", "dist/\n");
+		write("apps/one/dist/b.js");
+		for (const repo of ["system", "apps/one"]) execFileSync("git", ["init", "-q"], { cwd: join(base, repo) });
+		const found = addFolders(detect(join(base, "system")), [join(base, "system/app/built"), join(base, "apps/one")]);
+		assert.equal(found.root, base);
+		assert.deepEqual([found.cwd, found.installAt], ["system", "system"]);
+		assert.deepEqual(found.files.sort(), ["apps/one/.gitignore", "apps/one/webapp/a.js", "system/.gitignore", "system/app/built/index.js", "system/package.json"]);
+		assert.deepEqual(found.added.map((a) => a.files), [1, 2]);
+		const inside = addFolders(detect(join(base, "system")), [join(base, "system/app/built")]);
+		assert.deepEqual([inside.root, inside.cwd], [join(base, "system"), "."]);
+		assert.throws(() => addFolders(detect(join(base, "system")), [join(base, "nothing")]), /no such folder/);
+	} finally {
+		rmSync(base, { recursive: true, force: true });
+	}
+});
+
+test("node_modules are kept per lockfile and unpacked next time; then the project's own install scripts run", () => {
+	const dir = mkdtempSync(join(tmpdir(), "oven-keep-"));
+	try {
+		const modules = join(dir, "kept");
+		const project = join(dir, "project");
+		mkdirSync(modules);
+		mkdirSync(project);
+		const calls = join(dir, "calls");
+		writeFileSync(join(dir, "npm"), `#!/bin/sh\necho "$1 $2" >> ${calls}\n[ "$1" = run ] && exit 0\nmkdir -p node_modules/dep && echo 1 > node_modules/dep/index.js\n`, { mode: 0o755 });
+		writeFileSync(join(project, "package.json"), "{}");
+		writeFileSync(join(project, "package-lock.json"), JSON.stringify({ packages: { "": {} } }));
+		const install = () => {
+			rmSync(join(project, "node_modules"), { recursive: true, force: true });
+			const r = spawnSync("sh", ["-c", installStep("auto", { cache: "node:26", modules })], { cwd: project, encoding: "utf8", env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+			assert.equal(r.status, 0, r.stderr);
+			assert.ok(existsSync(join(project, "node_modules/dep/index.js")));
+			const lines = readFileSync(calls, "utf8").trim().split("\n");
+			return { npm: lines.filter((l) => !l.startsWith("run")).length, runs: lines.filter((l) => l.startsWith("run")), said: r.stderr };
+		};
+		assert.equal(install().npm, 1);
+		const again = install();
+		assert.equal(again.npm, 1, "unpacked, not installed");
+		assert.match(again.said, /as installed before/);
+		writeFileSync(join(project, "package-lock.json"), JSON.stringify({ packages: { "": {} }, changed: true }));
+		assert.equal(install().npm, 2, "another lockfile: installed");
+		writeFileSync(join(project, "package.json"), JSON.stringify({ scripts: { prepare: "node build.js" } }));
+		const own = install();
+		assert.equal(own.npm, 2, "unpacked");
+		assert.deepEqual(own.runs, ["run prepare"], "and its prepare script run, as npm ci would");
+		writeFileSync(join(project, "package.json"), JSON.stringify({ dependencies: { dep: "^2" } }));
+		assert.equal(install().npm, 3, "other dependencies asked for: npm ci (which finds the lockfile out of step)");
+		assert.doesNotMatch(installStep("auto", { cache: "" }), /\.tar/);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("a command that does not end: shortly before its timeout, what still runs", { skip: !(existsSync("/proc/self/cmdline") && has("timeout")) && "needs /proc and timeout (the oven has them)" }, () => {
+	const r = spawnSync("sh", ["-c", WRAP, "oven", "5", "sleep 101 & sleep 102"], { encoding: "utf8" });
+	assert.equal(r.status, 124);
+	assert.match(r.stderr, /the timeout \(5 s\) is up and the command has not ended; still running:/);
+	assert.match(r.stderr, /\d+ sleep 101/);
+	assert.doesNotMatch(r.stderr, /docker-init|timeout -k|cut -c1-160/);
 });

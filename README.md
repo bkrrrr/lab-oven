@@ -25,13 +25,23 @@ No config. oven works out from the project:
 
 - **what goes:** the files git would commit, uncommitted changes included. A folder in an npm workspace takes
   the whole workspace along and installs at its root, as npm does here (`--folder`: only this folder).
-- **the image:** Playwright's for the installed version when the project uses Playwright, else `node:26` (Debian with git, curl and build tools; the slim image lacks git).
+- **the image:** Playwright's for the project's version when it uses Playwright (from `node_modules`, or from
+  `package-lock.json` when it is not installed here), else `node:26` (Debian with git, curl and build tools; the
+  slim image lacks git).
+- **the install:** `npm ci`, with npm's cache shared by all runs. What `npm ci` installed is kept per lockfile
+  (and image and folder; the last 4), and the next run with that lockfile unpacks it instead of installing.
+  Projects whose own `package.json` has install scripts (`prepare`, `postinstall`, …) are installed every time;
+  `--no-cache` installs anyway.
 - **Electron:** a virtual display, and its binary unpacked so it also starts on old CPUs.
 - **the results:** `test-results`, `playwright-report`, `blob-report` and `coverage` come back into your folder.
   Two `playwright test` commands in one run leave only the second's `test-results`: use one with several
   projects, or `--get` for the first one's folder.
 - **apps** (`oven up`) take the workspace along as well, and the command waits until the app listens on its port
   (checked on the oven, so it works before DNS does). If it stops or does not listen, you see its last lines.
+
+A run ends when its command ends; what it started in the background ends with it. A command that does not end
+(it waits for a server it started, or on that server's open pipes) runs into its timeout, and oven then lists
+what was still running.
 
 A run lasts as long as `oven run` here does. Ctrl-C, a killed process or a closed laptop end it on the oven too:
 a watcher there notices that its ssh session is gone and removes the container. A run that outlived its timeout
@@ -49,6 +59,9 @@ here and on the oven. Apps listen on `0.0.0.0` and `$PORT`.
 |---|---|
 | `--image <name>` | another image (`DEV_IMAGE` works too) |
 | `--folder` | only this folder, not its npm workspace |
+| `--add <folder>` | this folder too, at its place relative to the project. Inside the project: as it is, gitignored output included (but `node_modules`); outside: as git would commit it, a sibling repo with your changes. Added folders are not installed |
+| `--no-cache` | `npm ci` even when node_modules for this lockfile are kept |
+| `-q`, `--quiet` | only the command's output, no `oven ›` lines (for `\| grep`) |
 | `--install auto\|none\|"<cmd>"` | auto: `npm ci`, else `npm install` |
 | `--get <path>` | copy something else out of the container (into `.oven/runs/<id>/`) |
 | `--keep` | keep the container for `oven sh` and `oven debug` |
@@ -62,7 +75,7 @@ oven status          # load, memory, disk, how busy it is now; every container w
 oven logs shop -f    # --since 10m, --tail 200
 oven sh shop         # a shell in it; oven exec shop -- ls /app
 oven debug shop      # why it is not running: exit code, out of memory, restarts, last logs
-oven clean           # left over runs, old images and build cache, the npm cache; --all: apps and stacks too
+oven clean           # left over runs, old images and build cache, the npm cache, kept node_modules; --all: apps and stacks too
 oven reboot          # restarts apps and stacks; --oven: the oven itself
 oven reset           # back to the clean snapshot
 oven doctor          # ssh, Docker, Traefik, DNS, certificate

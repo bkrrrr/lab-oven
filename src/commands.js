@@ -9,9 +9,9 @@ import { fileURLToPath } from "node:url";
 import { globalPath, loadOven, loadProject, projectName, requireOven, saveOven } from "./config.js";
 import { agentBlock, writeAgentFiles, writeGlobalAgentFiles } from "./agent.js";
 import { containers, find, labels, leftover, probe } from "./docker.js";
-import { detect, RESULTS } from "./detect.js";
+import { addFolders, detect, RESULTS } from "./detect.js";
 import { folderFiles, tarStream } from "./pack.js";
-import { BUSY, installStep, nameAndPort, NPM_ENV, parseBusy, resolveImage, runOnOven, traefikLabels } from "./run.js";
+import { BUSY, installStep, MODULES, nameAndPort, NPM_ENV, parseBusy, resolveImage, runOnOven, traefikLabels } from "./run.js";
 import { address, ssh, sshClose, sshInteractive, sshSync } from "./ssh.js";
 import { age, ask, bad, confirm, duration, fail, ok, q, shellLine, table, warn } from "./util.js";
 
@@ -26,15 +26,19 @@ export async function run(opts, args) {
 	const oven = requireOven();
 	const project = loadProject();
 	const cwd = process.cwd();
-	const found = detect(cwd, { folderOnly: Boolean(opts.folder) });
+	const detected = detect(cwd, { folderOnly: Boolean(opts.folder) });
+	const found = opts.add?.length ? addFolders(detected, opts.add) : detected;
 	const electron = opts.electron ?? found.electron;
+	const quiet = Boolean(opts.quiet);
+	const image = pickImage(opts.image, found, cwd, oven);
 	const spec = {
-		command: shellLine(args), image: pickImage(opts.image, found, cwd, oven), install: opts.install ?? "auto",
+		command: shellLine(args), image, install: opts.install ?? "auto", cache: opts["no-cache"] ? "" : image, quiet,
 		xvfb: opts.xvfb ?? (electron ? "auto" : false), electron, env: envOf(opts.env), get: opts.get, keep: opts.keep, expose: opts.expose,
 		results: RESULTS, here: cwd,
 		timeout: duration(opts.timeout ?? oven.timeout), project: projectName(project.dir), out: join(project.dir, ".oven", "runs")
 	};
-	if (found.workspace) console.error(`oven › the npm workspace ${found.workspace} (--folder: only this folder)`);
+	if (!quiet && found.workspace) console.error(`oven › the npm workspace ${found.workspace} (--folder: only this folder)`);
+	if (!quiet) for (const a of found.added ?? []) console.error(`oven › also ${a.dir} (${a.files} files)`);
 	return runOnOven(oven, { ...spec, root: found.root, files: found.files, cwd: found.cwd, installAt: found.installAt });
 }
 
@@ -81,9 +85,9 @@ export async function up(opts, args, dir = process.cwd()) {
 		"oven.cmd": Buffer.from(JSON.stringify(words)).toString("base64"), "oven.env": Buffer.from(JSON.stringify(opts.env ?? [])).toString("base64"),
 		...traefikLabels(name, oven.domain, port)
 	});
-	const startup = `cd /app/${found.installAt}\n${installStep(opts.install ?? "auto")}\ncd /app/${found.cwd}\nexec sh -c ${q(command)}`;
+	const startup = `cd /app/${found.installAt}\n${installStep(opts.install ?? "auto", { cache: opts["no-cache"] ? "" : image })}\ncd /app/${found.cwd}\nexec sh -c ${q(command)}`;
 	const script = `docker rm -fv ${name} >/dev/null 2>&1; docker create --name ${name} --restart unless-stopped --network ${q(oven.network)} \
--v oven-npm:/root/.npm -v /app -w /app -e PORT=${port} ${env} ${meta} ${q(image)} sh -c ${q(startup)} >/dev/null \
+-v oven-npm:/root/.npm -v oven-modules:${MODULES} -v /app -w /app -e PORT=${port} ${env} ${meta} ${q(image)} sh -c ${q(startup)} >/dev/null \
 && docker cp - ${name}:/app && docker start ${name} >/dev/null`;
 	const files = found.files ?? folderFiles(dir);
 	if (found.workspace) console.error(`oven › the npm workspace ${found.workspace} (--folder: only this folder)`);
@@ -329,17 +333,19 @@ export async function clean(opts) {
 	for (const s of stacks) console.log(`  stack ${s} (docker compose down)`);
 	const running = list.filter((c) => c.kind === "run" && c.running && !leftover(c) && !opts.all);
 	for (const c of running) console.log(`Stays: ${c.name}, a run still running (${age(c.age)} of its ${age(c.timeout)}): oven stop ${c.name} ends it`);
-	// the shared npm cache (volume oven-npm): emptied, unless a run is installing from it right now
+	// the shared npm cache (volume oven-npm) and the kept node_modules (oven-modules): emptied, unless a run is
+	// installing from them right now
 	const busy = list.some((c) => c.kind === "run" && c.running && !go.includes(c));
 	console.log(`Then: unused images${opts.all ? " (also tagged ones unused for a week)" : " (untagged)"}, build cache older than a week, unused anonymous volumes`
-		+ `${busy ? "; the npm cache stays (a run is using it)" : ", the npm cache (the next install downloads again)"}.`);
+		+ `${busy ? "; the npm cache and the kept node_modules stay (a run is using them)" : ", the npm cache and the kept node_modules (the next install downloads again)"}.`);
 	if (opts["dry-run"]) return 0;
 	if (!(await confirm("Clean up?", opts.yes))) return 1;
 	const script = [
 		go.length ? `docker rm -fv ${go.map((c) => c.name).join(" ")} >/dev/null` : "",
 		...stacks.map((s) => `(cd ${STACKS}/${s} 2>/dev/null && docker compose -p ${q(s)} down) || docker rm -fv $(docker ps -aq --filter label=com.docker.compose.project=${s}) >/dev/null`),
 		...prune.map((p) => `${p} | grep -i 'total reclaimed' || true`),
-		busy ? "" : `docker volume inspect oven-npm >/dev/null 2>&1 && docker run --rm -v oven-npm:/npm ${q(oven.image)} sh -c 'echo "npm cache: $(du -sh /npm | cut -f1) freed"; rm -rf /npm/_cacache /npm/_npx /npm/_logs' || true`
+		busy ? "" : `docker volume inspect oven-npm >/dev/null 2>&1 && docker run --rm -v oven-npm:/npm ${q(oven.image)} sh -c 'echo "npm cache: $(du -sh /npm | cut -f1) freed"; rm -rf /npm/_cacache /npm/_npx /npm/_logs' || true`,
+		busy ? "" : `docker volume inspect oven-modules >/dev/null 2>&1 && docker run --rm -v oven-modules:/m ${q(oven.image)} sh -c 'echo "kept node_modules: $(du -sh /m | cut -f1) freed"; find /m -mindepth 1 -delete' || true`
 	].filter(Boolean).join("\n");
 	const { code } = await ssh(oven.host, script);
 	if (code === 0) ok(`${go.length} containers${stacks.length ? `, ${stacks.length} stacks` : ""} removed`);
