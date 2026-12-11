@@ -130,6 +130,9 @@ test("detected: the npm workspace (members may be repos of their own), Playwrigh
 		assert.deepEqual(app.files.sort(), ["package-lock.json", "package.json", "packages/app/.gitignore", "packages/app/package.json", "packages/app/src/a.js", "packages/lib/package.json", "tools/cli/package.json"]);
 		const lib = detect(join(root, "packages/lib"), { folderOnly: true });
 		assert.deepEqual([lib.workspace, lib.cwd, lib.playwright, lib.electron], [null, ".", false, false]);
+		// in the workspace: another member's Electron is in the same node_modules (tests here may start it)
+		const sibling = detect(join(root, "packages/lib"));
+		assert.deepEqual([sibling.cwd, sibling.playwright, sibling.electron], ["packages/lib", false, true]);
 	} finally {
 		rmSync(root, { recursive: true, force: true });
 	}

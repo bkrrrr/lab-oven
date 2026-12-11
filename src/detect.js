@@ -77,6 +77,9 @@ export function detect(dir, { folderOnly = false } = {}) {
 	};
 	const ws = folderOnly ? null : findWorkspace(dir);
 	if (!ws) return { ...found, root: dir, cwd: ".", installAt: ".", workspace: null };
+	// Electron installed by any member is in the one node_modules, and a test here may start it (a test package
+	// next to the app's): it is unpacked whoever asks for it
+	found.electron ||= ws.members.some((m) => deps(m).has("electron"));
 	return { ...found, root: ws.root, files: workspaceFiles(ws), cwd: relative(ws.root, dir), installAt: ".", workspace: ws.root };
 }
 
