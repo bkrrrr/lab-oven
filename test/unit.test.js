@@ -8,7 +8,7 @@ import { parse, REST } from "../src/args.js";
 import { q, shellLine, duration, age, stripAnsi } from "../src/util.js";
 import { describe as describeContainer, leftover, find } from "../src/docker.js";
 import { gitFiles } from "../src/pack.js";
-import { attachScript, busyNote, innerScript, installStep, nameAndPort, parseBusy, PLATFORM_FIX, resolveImage, traefikLabels, WRAP } from "../src/run.js";
+import { attachScript, busyNote, DOCKER, innerScript, installStep, nameAndPort, parseBusy, PLATFORM_FIX, resolveImage, traefikLabels, WRAP } from "../src/run.js";
 import { loadProject, projectName } from "../src/config.js";
 
 test("options before the command; the command keeps its own", () => {
@@ -130,6 +130,9 @@ test("detected: the npm workspace (members may be repos of their own), Playwrigh
 		assert.deepEqual(app.files.sort(), ["package-lock.json", "package.json", "packages/app/.gitignore", "packages/app/package.json", "packages/app/src/a.js", "packages/lib/package.json", "tools/cli/package.json"]);
 		const lib = detect(join(root, "packages/lib"), { folderOnly: true });
 		assert.deepEqual([lib.workspace, lib.cwd, lib.playwright, lib.electron], [null, ".", false, false]);
+		// in the workspace: another member's Electron is in the same node_modules (tests here may start it)
+		const sibling = detect(join(root, "packages/lib"));
+		assert.deepEqual([sibling.cwd, sibling.playwright, sibling.electron], ["packages/lib", false, true]);
 	} finally {
 		rmSync(root, { recursive: true, force: true });
 	}
@@ -443,4 +446,12 @@ test("a command that does not end: shortly before its timeout, what still runs",
 	assert.match(r.stderr, /the timeout \(5 s\) is up and the command has not ended; still running:/);
 	assert.match(r.stderr, /\d+ sleep 101/);
 	assert.doesNotMatch(r.stderr, /docker-init|timeout -k|cut -c1-160/);
+});
+
+test("--docker: the oven's Docker and the host's network for the run", () => {
+	assert.ok(DOCKER.includes("--network host"), "containers it starts are at localhost");
+	assert.ok(DOCKER.includes("-v /var/run/docker.sock:/var/run/docker.sock"));
+	assert.ok(DOCKER.some((v) => /\/usr\/bin\/docker:\/usr\/bin\/docker:ro/.test(v)), "the oven's docker CLI, read-only");
+	assert.ok(DOCKER.some((v) => /cli-plugins/.test(v)), "buildx and compose");
+	assert.deepEqual(parse(["--docker", "npm", "test"], REST.run), { opts: { docker: true }, args: ["npm", "test"] });
 });

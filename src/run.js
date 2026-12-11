@@ -210,12 +210,22 @@ export const STILL_RUNNING = `echo "oven › the timeout ($1 s) is up and the co
 export const WRAP = `if command -v timeout >/dev/null 2>&1; then ( s=$(( $1 - 3 )); [ "$s" -lt 1 ] && s=1; sleep "$s"; ${STILL_RUNNING} ) & w=$!; timeout -k 10 "$1" sh -c "$2"; c=$?; kill $w 2>/dev/null; exit $c; else exec sh -c "$2"; fi`;
 
 /**
+ * --docker: the run uses the oven's own Docker (its socket, its docker CLI and plugins: buildx, compose), on the
+ * host's network: a container the run starts publishes its ports on localhost, as on a CI runner, and reaches the
+ * run's servers at localhost too (docker run --network host). Bind mounts name the host's paths, not the run's.
+ * The run controls the oven's Docker: only for your own projects.
+ */
+export const DOCKER = ["--network host", "-v /var/run/docker.sock:/var/run/docker.sock", "-v /usr/bin/docker:/usr/bin/docker:ro",
+	"-v /usr/libexec/docker/cli-plugins:/usr/libexec/docker/cli-plugins:ro"];
+
+/**
  * Runs on the oven.
  * @param {object} oven  the oven config
  * @param {{ root: string, files?: string[], command: string, cwd?: string, installAt?: string, install?: string, image: string,
  *   electron?: boolean, xvfb?: boolean|"auto", env?: Record<string, string>, get?: string[], expose?: string,
  *   keep?: boolean, results?: string[], here?: string, timeout: number, project: string, out: string,
- *   cache?: string, quiet?: boolean }} spec  cache: the image's name, to keep node_modules (installStep)
+ *   cache?: string, quiet?: boolean, docker?: boolean }} spec  cache: the image's name, to keep node_modules (installStep);
+ *   docker: the oven's Docker for the run (DOCKER below)
  * @returns {Promise<number>} the command's exit code
  */
 export async function runOnOven(oven, spec) {
@@ -225,11 +235,12 @@ export async function runOnOven(oven, spec) {
 	const exposed = spec.expose ? nameAndPort(spec.expose) : null;
 	if (spec.expose && !exposed) fail(`--expose ${spec.expose}: a name (a-z, 0-9, -), optionally :port`);
 	if (exposed && !oven.domain) fail("--expose needs a domain: oven init");
+	if (exposed && spec.docker) fail("--expose and --docker: --docker runs on the host's network, outside Traefik's");
 	const env = Object.entries({
 		...(process.stdout.isTTY ? { FORCE_COLOR: "1" } : {}), ...NPM_ENV, CI: "1", ...(exposed ? { PORT: exposed.port } : {}), ...spec.env
 	}).map(([k, v]) => `-e ${q(`${k}=${v}`)}`).join(" ");
 	const create = [
-		"docker create", `--name ${name}`, "--init", `--network ${q(oven.network)}`,
+		"docker create", `--name ${name}`, "--init", ...(spec.docker ? DOCKER : [`--network ${q(oven.network)}`]),
 		labels({
 			"oven.kind": "run", "oven.project": spec.project, "oven.timeout": String(spec.timeout),
 			...(exposed ? traefikLabels(exposed.name, oven.domain, exposed.port) : {})
@@ -241,7 +252,7 @@ export async function runOnOven(oven, spec) {
 	const remove = spec.keep || later ? "" : `docker rm -fv ${name} >/dev/null 2>&1;`;
 
 	const say = (text) => { if (!spec.quiet) console.error(`oven › ${text}`); };
-	say(`${name} · ${spec.image} · ${files.length} files`);
+	say(`${name} · ${spec.image} · ${files.length} files${spec.docker ? " · the oven's Docker, the host's network" : ""}`);
 	// 1: the container with the files in it (the session's input is the files); how busy the oven is
 	const made = await ssh(oven.host, `${BUSY}; ${create} >/dev/null || exit 125; docker cp - ${name}:/app || { docker rm -fv ${name} >/dev/null 2>&1; exit 125; }`,
 		{ input: tarStream(spec.root, files), compress: true, capture: true });
