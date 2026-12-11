@@ -16,7 +16,8 @@ import { folderFiles, tarStream } from "./pack.js";
 import { ssh, sshSpawn, sshSync } from "./ssh.js";
 import { fail, q } from "./util.js";
 
-const QUIET = "--no-audit --no-fund --loglevel=error";
+// --prefer-offline: what the shared npm cache (the volume oven-npm) holds is not checked with the registry again
+const QUIET = "--prefer-offline --no-audit --no-fund --loglevel=error";
 /** npm's errors that a second try usually gets past (a dropped connection, a cut-off download). */
 export const NET_ERRORS = "ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|socket hang up|Invalid response body|network";
 /** npm retries a failed download more often than its default (2), and waits longer between tries. */

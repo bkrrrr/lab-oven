@@ -329,13 +329,17 @@ export async function clean(opts) {
 	for (const s of stacks) console.log(`  stack ${s} (docker compose down)`);
 	const running = list.filter((c) => c.kind === "run" && c.running && !leftover(c) && !opts.all);
 	for (const c of running) console.log(`Stays: ${c.name}, a run still running (${age(c.age)} of its ${age(c.timeout)}): oven stop ${c.name} ends it`);
-	console.log(`Then: unused images${opts.all ? " (also tagged ones unused for a week)" : " (untagged)"}, build cache older than a week, unused anonymous volumes.`);
+	// the shared npm cache (volume oven-npm): emptied, unless a run is installing from it right now
+	const busy = list.some((c) => c.kind === "run" && c.running && !go.includes(c));
+	console.log(`Then: unused images${opts.all ? " (also tagged ones unused for a week)" : " (untagged)"}, build cache older than a week, unused anonymous volumes`
+		+ `${busy ? "; the npm cache stays (a run is using it)" : ", the npm cache (the next install downloads again)"}.`);
 	if (opts["dry-run"]) return 0;
 	if (!(await confirm("Clean up?", opts.yes))) return 1;
 	const script = [
 		go.length ? `docker rm -fv ${go.map((c) => c.name).join(" ")} >/dev/null` : "",
 		...stacks.map((s) => `(cd ${STACKS}/${s} 2>/dev/null && docker compose -p ${q(s)} down) || docker rm -fv $(docker ps -aq --filter label=com.docker.compose.project=${s}) >/dev/null`),
-		...prune.map((p) => `${p} | grep -i 'total reclaimed' || true`)
+		...prune.map((p) => `${p} | grep -i 'total reclaimed' || true`),
+		busy ? "" : `docker volume inspect oven-npm >/dev/null 2>&1 && docker run --rm -v oven-npm:/npm ${q(oven.image)} sh -c 'echo "npm cache: $(du -sh /npm | cut -f1) freed"; rm -rf /npm/_cacache /npm/_npx /npm/_logs' || true`
 	].filter(Boolean).join("\n");
 	const { code } = await ssh(oven.host, script);
 	if (code === 0) ok(`${go.length} containers${stacks.length ? `, ${stacks.length} stacks` : ""} removed`);

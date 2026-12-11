@@ -7,7 +7,7 @@ import { fail } from "./util.js";
 
 export const globalPath = () => join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "lab-oven", "config.json");
 
-const DEFAULTS = { image: "node:26-slim", network: "web", timeout: "60m" };
+const DEFAULTS = { image: "node:26", network: "web", timeout: "60m" };
 
 /**
  * The oven: host (user@address), domain (apps become <name>.<domain>), server (the machine that runs the oven as an

@@ -25,7 +25,7 @@ No config. oven works out from the project:
 
 - **what goes:** the files git would commit, uncommitted changes included. A folder in an npm workspace takes
   the whole workspace along and installs at its root, as npm does here (`--folder`: only this folder).
-- **the image:** Playwright's for the installed version when the project uses Playwright, else `node:26-slim`.
+- **the image:** Playwright's for the installed version when the project uses Playwright, else `node:26` (Debian with git, curl and build tools; the slim image lacks git).
 - **Electron:** a virtual display, and its binary unpacked so it also starts on old CPUs.
 - **the results:** `test-results`, `playwright-report`, `blob-report` and `coverage` come back into your folder.
   Two `playwright test` commands in one run leave only the second's `test-results`: use one with several
@@ -62,7 +62,7 @@ oven status          # load, memory, disk, how busy it is now; every container w
 oven logs shop -f    # --since 10m, --tail 200
 oven sh shop         # a shell in it; oven exec shop -- ls /app
 oven debug shop      # why it is not running: exit code, out of memory, restarts, last logs
-oven clean           # left over runs, old images and build cache; --all: apps and stacks too
+oven clean           # left over runs, old images and build cache, the npm cache; --all: apps and stacks too
 oven reboot          # restarts apps and stacks; --oven: the oven itself
 oven reset           # back to the clean snapshot
 oven doctor          # ssh, Docker, Traefik, DNS, certificate

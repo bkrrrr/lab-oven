@@ -138,6 +138,7 @@ test("detected: the npm workspace (members may be repos of their own), Playwrigh
 test("Electron: no binary at install; a display only where there is none", () => {
 	assert.match(installStep("auto", { electron: true }), /ELECTRON_SKIP_BINARY_DOWNLOAD=1/);
 	assert.match(installStep("auto"), /npm ci .*\|\| \{ .*npm install/);
+	assert.match(installStep("auto"), /npm ci --prefer-offline --no-audit/);
 	assert.doesNotThrow(() => new Function(PLATFORM_FIX)); // the lockfile fix is valid JavaScript
 	const s = innerScript({ command: "npm test", xvfb: "auto" });
 	assert.match(s, /if \[ -z "\$DISPLAY" \] && command -v xvfb-run/);

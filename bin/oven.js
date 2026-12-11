@@ -40,7 +40,7 @@ Setting up an oven:
   oven server [folder]                 the setup scripts as files (also the installer for an old Mac laptop)
 
 Options of run:
-  --image <name|playwright|node>   default: Playwright's image if the project uses it, else node:26-slim (DEV_IMAGE)
+  --image <name|playwright|node>   default: Playwright's image if the project uses it, else node:26 (DEV_IMAGE)
   --folder                         only this folder, not the npm workspace it belongs to
   --install auto|none|"<command>"  auto: npm ci with a lockfile, else npm install
   --get <path>                     also copy this out of the container afterwards (into .oven/runs/<id>/)
