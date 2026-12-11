@@ -53,6 +53,8 @@ Options of run:
   --keep                           leave the container (oven sh, oven debug; oven clean removes it)
   --expose <name>[:port]           https://<name>.<domain> to the run's port while it runs (PORT is set; default 3000)
   --xvfb  --electron               a virtual display; Electron unpacked so it starts on old CPUs
+  --docker                         the oven's Docker in the run (docker build/run, compose), on the host's network:
+                                   containers it starts are at localhost, as on a CI runner (your own projects only)
   --env K=V  --timeout 60m
 
 More: https://github.com/bkrrrr/lab-oven`;

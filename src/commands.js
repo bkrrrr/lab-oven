@@ -34,7 +34,7 @@ export async function run(opts, args) {
 	const spec = {
 		command: shellLine(args), image, install: opts.install ?? "auto", cache: opts["no-cache"] ? "" : image, quiet,
 		xvfb: opts.xvfb ?? (electron ? "auto" : false), electron, env: envOf(opts.env), get: opts.get, keep: opts.keep, expose: opts.expose,
-		results: RESULTS, here: cwd,
+		docker: Boolean(opts.docker), results: RESULTS, here: cwd,
 		timeout: duration(opts.timeout ?? oven.timeout), project: projectName(project.dir), out: join(project.dir, ".oven", "runs")
 	};
 	if (!quiet && found.workspace) console.error(`oven › the npm workspace ${found.workspace} (--folder: only this folder)`);

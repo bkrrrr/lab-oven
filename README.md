@@ -67,6 +67,7 @@ here and on the oven. Apps listen on `0.0.0.0` and `$PORT`.
 | `--keep` | keep the container for `oven sh` and `oven debug` |
 | `--expose <name>[:port]` | `https://<name>.<domain>` to the run's port while it runs (a server inside the run, for a phone) |
 | `--env K=V`, `--timeout 20m`, `--xvfb`, `--electron` | |
+| `--docker` | the oven's Docker in the run (its socket, its `docker` CLI with buildx and compose), on the host's network: a container the run starts is at `localhost`, and reaches the run's servers there, as on a CI runner. Bind mounts name the host's paths. The run controls the oven's Docker: for your own projects only; not with `--expose` |
 
 ## The oven
 
