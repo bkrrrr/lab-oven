@@ -10,6 +10,7 @@ import { describe as describeContainer, leftover, find } from "../src/docker.js"
 import { gitFiles } from "../src/pack.js";
 import { attachScript, busyNote, DOCKER, innerScript, installStep, nameAndPort, parseBusy, PLATFORM_FIX, resolveImage, traefikLabels, WRAP } from "../src/run.js";
 import { loadProject, projectName } from "../src/config.js";
+import { answered } from "../src/commands.js";
 
 test("options before the command; the command keeps its own", () => {
 	assert.deepEqual(parse(["--image", "playwright", "npm", "test", "--watch"], REST.run), { opts: { image: "playwright" }, args: ["npm", "test", "--watch"] });
@@ -454,4 +455,11 @@ test("--docker: the oven's Docker and the host's network for the run", () => {
 	assert.ok(DOCKER.some((v) => /\/usr\/bin\/docker:\/usr\/bin\/docker:ro/.test(v)), "the oven's docker CLI, read-only");
 	assert.ok(DOCKER.some((v) => /cli-plugins/.test(v)), "buildx and compose");
 	assert.deepEqual(parse(["--docker", "npm", "test"], REST.run), { opts: { docker: true }, args: ["npm", "test"] });
+});
+
+test("deploy: the config's URLs must answer 2xx/3xx, the stack's own may answer 4xx", () => {
+	for (const c of ["200", "302"]) assert.ok(answered(c, true));
+	for (const c of ["404", "502", "timeout", "ECONNREFUSED"]) assert.ok(!answered(c, true), c);
+	assert.ok(answered("404", false));
+	for (const c of ["502", "timeout"]) assert.ok(!answered(c, false), c);
 });

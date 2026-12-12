@@ -67,7 +67,7 @@ const DEPLOY_HELP = `oven deploy reads "deploy" from oven.config.json (or "oven"
     "prepare": "node scripts/stage.mjs",          runs here first (a build, a staging folder)
     "dir": "{tmp}/shop-stack",                    the folder with the compose file (default: the project)
     "before": "docker rm -f old-container || true",  runs on the oven before docker compose up
-    "urls": ["https://shop.dev.example.com/"]     must answer afterwards (default: the stack's Traefik URLs)
+    "urls": ["https://shop.dev.example.com/"]     must answer 2xx/3xx afterwards (default: the stack's Traefik URLs, 4xx allowed)
   }
 }`;
 

@@ -201,23 +201,29 @@ ${d.before ? `${d.before}\n` : ""}docker compose -p ${q(stack)} up -d --build --
 docker compose -p ${q(stack)} ps --format 'table {{.Name}}\t{{.Status}}'`;
 	const { code } = await ssh(oven.host, script, { input: tarStream(dir, files), compress: true });
 	if (code !== 0) return code;
+	// the URLs of the config are pages that must be there; the stack's own Traefik URLs may answer 4xx at their root
 	const urls = d.urls ?? containers(oven.host).filter((c) => c.kind === "stack" && c.project === stack).flatMap((c) => c.urls);
-	return checkUrls(urls, Number(opts.wait ?? 90));
+	return checkUrls(urls, Number(opts.wait ?? 90), Boolean(d.urls));
 }
 
-/** Waits until each URL answers below 500 (max `seconds`), then says how they answer. */
-async function checkUrls(urls, seconds) {
+/** Whether a URL's answer counts: 1xx-3xx; with strict false 4xx too (a server that answers, no page at its root). */
+export function answered(code, strict) {
+	return (strict ? /^[1-3]\d\d$/ : /^[1-4]\d\d$/).test(code);
+}
+
+/** Waits until each URL answers (max `seconds`), then says how they answer. */
+async function checkUrls(urls, seconds, strict) {
 	if (!urls.length) return 0;
 	const end = Date.now() + seconds * 1000;
 	let codes;
 	for (;;) {
 		codes = await probe(urls);
-		if (Object.values(codes).every((c) => /^[1-4]\d\d$/.test(c)) || Date.now() > end) break;
+		if (Object.values(codes).every((c) => answered(c, strict)) || Date.now() > end) break;
 		await new Promise((r) => setTimeout(r, 3000));
 	}
 	let failed = 0;
 	for (const [url, c] of Object.entries(codes)) {
-		if (/^[1-4]\d\d$/.test(c)) ok(`${url} ${c}`);
+		if (answered(c, strict)) ok(`${url} ${c}`);
 		else { bad(`${url} ${c}`); failed++; }
 	}
 	return failed ? 1 : 0;
