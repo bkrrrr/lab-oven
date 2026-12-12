@@ -70,10 +70,13 @@ function deps(dir) {
  * @returns {{ root: string, files?: string[], cwd: string, installAt: string, workspace: string|null, playwright: boolean, electron: boolean }}
  */
 export function detect(dir, { folderOnly = false } = {}) {
-	const d = deps(dir);
+	// a workspace root's command may run any of its members' scripts (npm test -w test): their dependencies count
+	const own = readJson(join(dir, "package.json"))?.workspaces;
+	const sets = [deps(dir), ...(own ? workspaceMembers(dir, own).map(deps) : [])];
+	const uses = (names) => sets.some((d) => names.some((n) => d.has(n)));
 	const found = {
-		playwright: ["playwright", "@playwright/test", "playwright-core"].some((p) => d.has(p)),
-		electron: d.has("electron")
+		playwright: uses(["playwright", "@playwright/test", "playwright-core"]),
+		electron: uses(["electron"])
 	};
 	const ws = folderOnly ? null : findWorkspace(dir);
 	if (!ws) return { ...found, root: dir, cwd: ".", installAt: ".", workspace: null };

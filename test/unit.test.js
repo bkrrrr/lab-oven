@@ -163,6 +163,24 @@ test("a repo that is a workspace of its own inside a bigger one: the one install
 	}
 });
 
+test("a workspace root's command (npm test -w test): its members' Playwright and Electron count", async () => {
+	const { detect } = await import("../src/detect.js");
+	const root = mkdtempSync(join(tmpdir(), "oven-members-"));
+	try {
+		const write = (path, pkg = {}) => { mkdirSync(join(root, path, ".."), { recursive: true }); writeFileSync(join(root, path), JSON.stringify(pkg)); };
+		write("package.json", { private: true, workspaces: ["core", "test", "desktop"] });
+		write("core/package.json");
+		write("test/package.json", { devDependencies: { "@playwright/test": "1.64.1" } });
+		write("desktop/package.json", { devDependencies: { electron: "41.0.0" } });
+		const at = detect(root, { folderOnly: true });
+		assert.equal(at.playwright, true);
+		assert.equal(at.electron, true);
+		assert.equal(detect(join(root, "core"), { folderOnly: true }).playwright, false, "a member: its own only");
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
 test("Electron: no binary at install; a display only where there is none", () => {
 	assert.match(installStep("auto", { electron: true }), /ELECTRON_SKIP_BINARY_DOWNLOAD=1/);
 	assert.match(installStep("auto"), /npm ci .*\|\| \{ .*npm install/);
