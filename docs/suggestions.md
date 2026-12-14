@@ -122,3 +122,7 @@ App repos outside the npm workspace, a CAP system, its apps built from GitHub. *
 - **Output in pipes.** Piped into `tail` or `grep`, the `oven ›` lines had to be filtered out.
 
   **0.2.5:** `-q`, `--quiet`: only the command's output (errors of oven itself still show).
+- **The server's fan.** On an old Mac without macOS the fan stays at its minimum (2,000 rpm) however hot the CPU
+  gets: 80 °C near idle, hotter through hours of test runs, when the Wi-Fi stalled on 2026-12-13.
+
+  **0.2.10:** `oven setup` installs mbpfan on a Mac (`--only fan` on an existing server), and `check` shows it.

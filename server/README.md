@@ -7,6 +7,7 @@ What you get: Ubuntu Server running only LXD, with two system containers:
 
 Both keep a `clean` snapshot (`oven reset`). A watchdog on the server checks every 5 minutes that the router
 answers: it reconnects, and if that does not help, reboots (at most twice in 24 hours; `journalctl -t lab-watchdog`).
+On a Mac, mbpfan drives the fan from the CPU temperature (without macOS it stays at its minimum).
 
 ## Before
 
