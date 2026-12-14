@@ -190,15 +190,24 @@ setup_fan() {
 # Java, other browsers, ...: 80 GB), and not GitHub's tests of it (PowerShell). Runs again when RUNNER_IMAGES_REF or
 # the list below changes.
 CI_TOOLS="configure-apt install-apt-vital install-apt-common install-git install-git-lfs install-github-cli install-google-chrome install-yq install-python install-zstd"
-ci_tools_script() {   # the script run inside ci (as root)
+ci_tools_script() {   # the script run inside ci (as root); it goes in on stdin, so the token is in no command line
+  local token=${GITHUB_TOKEN:-}
+  [ -r "${GITHUB_TOKEN_FILE:-}" ] && token=$(cat "$GITHUB_TOKEN_FILE")
   cat <<SCRIPT
 set -euo pipefail
 ref='$RUNNER_IMAGES_REF'
+export GITHUB_TOKEN=$(printf %q "$token")
 done_file="/opt/runner-images/.done-\${ref//\//-}-$(printf %s "$CI_TOOLS" | cksum | cut -d' ' -f1)"
 [ -f "\$done_file" ] && { echo "ci has GitHub's tools of \$ref already."; exit 0; }
 rm -rf /opt/runner-images && mkdir -p /opt/runner-images && cd /opt/runner-images
 curl -fsSL "https://github.com/actions/runner-images/archive/refs/tags/\$ref.tar.gz" | tar xz --strip-components=3 --wildcards '*/images/ubuntu/*'
 cp toolsets/toolset-2604.json toolset.json
+# GitHub's helpers ask api.github.com for release assets without a token: 60 requests an hour per IP, used up quickly
+# on a shared home IP. With a token (oven setup sends GH_TOKEN, GITHUB_TOKEN or gh's login) that one curl carries it.
+if [ -n "\$GITHUB_TOKEN" ]; then
+  grep -qF 'curl -sSL -o "\$response_path"' scripts/helpers/install.sh || { echo "ERROR: GitHub's get_github_api_json changed; lab-setup.sh's token patch needs updating"; exit 1; }
+  sed -i 's|curl -sSL -o "\$response_path"|curl -sSL -H "Authorization: Bearer \$GITHUB_TOKEN" -o "\$response_path"|' scripts/helpers/install.sh
+fi
 export HELPER_SCRIPTS=/opt/runner-images/scripts/helpers INSTALLER_SCRIPT_FOLDER=/opt/runner-images DEBIAN_FRONTEND=noninteractive
 invoke_tests() { :; }   # GitHub's image tests (PowerShell, Pester) are not run here
 export -f invoke_tests

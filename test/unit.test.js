@@ -491,5 +491,10 @@ test("ci-tools: GitHub's own runner-image scripts, at a pinned release, in the o
 	assert.ok(order.includes("install-github-cli") && order.includes("install-yq"));
 	assert.ok(order.includes("install-google-chrome"), "Chrome, and with it GTK and the other libraries Electron needs");
 	assert.match(script, /done_file=.*-\d+"/, "the marker names the list too, so a longer list runs again");
+	assert.match(script, /Authorization: Bearer \$GITHUB_TOKEN/, "GitHub's API calls carry a token when there is one (60 an hour per IP without)");
+	const tokenFile = join(mkdtempSync(join(tmpdir(), "oven-")), "gh.token");
+	writeFileSync(tokenFile, "tok'en");
+	const withToken = spawnSync("bash", ["server/lab-setup.sh"], { env: { ...process.env, LAB_ONLY: "ci-tools-script", GITHUB_TOKEN_FILE: tokenFile }, encoding: "utf8" }).stdout;
+	assert.match(withToken, /^export GITHUB_TOKEN=tok\\'en$/m, "the token file's token, quoted, goes in on stdin");
 	assert.equal(spawnSync("bash", ["-n"], { input: script }).status, 0, "the script parses");
 });

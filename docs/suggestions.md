@@ -136,3 +136,7 @@ App repos outside the npm workspace, a CAP system, its apps built from GitHub. *
 
   **0.2.12:** `ci-tools` also runs GitHub's `install-google-chrome` (Chrome and the desktop libraries), and runs again
   when its list changes. The unzip is the workflow's own matter (foundation unpacks with Python).
+
+  GitHub's helpers query api.github.com for release assets without a token, 60 requests an hour per IP: the lab's
+  IP ran out (`install-github-cli` hung retrying, and so did setup-vm on GitHub's runners). `oven setup` now sends a
+  token (GH_TOKEN, GITHUB_TOKEN or `gh auth token`) as a 0600 file; ci gets it on stdin and only that API curl uses it.

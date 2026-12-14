@@ -40,9 +40,11 @@ export async function setup(opts, args) {
 	const key = step === "all" || step === "key" ? `DEV_SSH_KEY=${q(publicKey())} ` : "";
 	const b64 = (text) => q(Buffer.from(text).toString("base64"));
 	const answers = opts.answers ? readFileSync(resolve(opts.answers), "utf8") : "";
+	const token = step === "all" || step === "ci-tools" ? githubToken() : "";
 	const install = `d=$(mktemp -d) && trap 'rm -rf "$d"' EXIT && echo ${b64(script())} | base64 -d > "$d/lab-setup.sh"${
-		answers ? ` && (umask 077; echo ${b64(answers)} | base64 -d > "$d/lab.env")` : ""}`;
-	const env = `${key}${answers ? `LAB_ENV="$d/lab.env" ` : ""}`;
+		answers ? ` && (umask 077; echo ${b64(answers)} | base64 -d > "$d/lab.env")` : ""}${
+		token ? ` && (umask 077; echo ${b64(token)} | base64 -d > "$d/gh.token")` : ""}`;
+	const env = `${key}${answers ? `LAB_ENV="$d/lab.env" ` : ""}${token ? `GITHUB_TOKEN_FILE="$d/gh.token" ` : ""}`;
 	const run = step === "check" || step === "key" // the lxd group is enough for these
 		? `${env}bash "$d/lab-setup.sh" ${step}`
 		: `sudo install -D -m 755 "$d/lab-setup.sh" /opt/lab/lab-setup.sh && sudo env ${env}LAB_ONLY=${step} bash /opt/lab/lab-setup.sh`;
@@ -52,6 +54,15 @@ export async function setup(opts, args) {
 	if (step === "all") return adopt(server);
 	if (step === "runner") ok("runner step done (oven setup --only check shows it)");
 	return 0;
+}
+
+/** A GitHub token for GitHub's install scripts in ci (ci-tools): its API allows 60 requests an hour per IP without one.
+ *  GH_TOKEN, GITHUB_TOKEN or gh's login; none is fine. */
+function githubToken() {
+	const env = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+	if (env) return env;
+	const r = spawnSync("gh", ["auth", "token"], { encoding: "utf8" });
+	return r.status === 0 ? r.stdout.trim() : "";
 }
 
 /** After a full setup: the new oven becomes yours (oven init's config), then oven doctor. */
@@ -78,11 +89,15 @@ function here(step, opts) {
 	if (process.platform !== "linux") fail("--here runs the setup on this machine; that needs Ubuntu (from your Mac: oven setup user@server)");
 	const file = join(homedir(), ".oven-lab-setup.sh");
 	writeFileSync(file, script(), { mode: 0o600 });
+	const token = step === "all" || step === "ci-tools" ? githubToken() : "";
+	const tokenFile = join(homedir(), ".oven-gh.token");
+	if (token) writeFileSync(tokenFile, token, { mode: 0o600 });
 	const args = step === "check"
 		? ["bash", file, "check"]
-		: ["sudo", "env", ...(opts.answers ? [`LAB_ENV=${resolve(opts.answers)}`] : []), `LAB_ONLY=${step}`, "bash", file];
+		: ["sudo", "env", ...(opts.answers ? [`LAB_ENV=${resolve(opts.answers)}`] : []), ...(token ? [`GITHUB_TOKEN_FILE=${tokenFile}`] : []),
+			`LAB_ONLY=${step}`, "bash", file];
 	const r = spawnSync(args[0], args.slice(1), { stdio: "inherit" });
-	spawnSync("rm", ["-f", file]);
+	spawnSync("rm", ["-f", file, tokenFile]);
 	if (r.status === 0 && step === "all") console.log("\nOn your laptop: npm i -g lab-oven, then oven init (the oven's IP is not reachable from this server itself).");
 	return r.status ?? 1;
 }

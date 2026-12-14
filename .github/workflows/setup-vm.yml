@@ -32,3 +32,5 @@ jobs:
           sudo iptables -I DOCKER-USER -j ACCEPT 2>/dev/null || sudo iptables -P FORWARD ACCEPT
           ls -l /dev/kvm
       - run: test/setup-vm.sh
+        env:
+          GH_TOKEN: ${{ github.token }}   # ci-tools: GitHub's API allows 60 requests an hour without
