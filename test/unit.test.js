@@ -196,8 +196,13 @@ test("oven agent: one block between markers, replaced on the next run, the rest 
 	const root = mkdtempSync(join(tmpdir(), "oven-agent-"));
 	try {
 		const block = agentBlock({ domain: "dev.example.com", scripts: { test: "x", "test:smoke": "y", build: "z" }, deploy: true });
-		assert.match(block, /oven run npm run test:smoke/);
+		assert.match(block, /oven run --brief npm run test:smoke/);
 		assert.doesNotMatch(block, /npm run build/);
+		assert.match(block, /do not redirect its output or echo \$\?/); // the exit code is oven's, on the last line
+		assert.match(block, /\.oven\/runs\/<id>\/output\.log/); // where the full output is
+		assert.match(block, /test-results\/results\.json/); // a framework's own report comes back here
+		assert.match(block, /Add `--docker` only when the run starts containers itself/);
+		assert.match(block, /in the background/);
 		assert.match(block, /oven deploy/);
 		assert.match(block, /https:\/\/<name>\.dev\.example\.com/);
 		assert.deepEqual(writeAgentFiles(root, block), ["CLAUDE.md"]); // neither file: CLAUDE.md
@@ -225,6 +230,7 @@ test("oven agent -g: into the global file of each agent installed, none of the o
 		mkdirSync(join(home, ".codex"));
 		const block = agentBlock({ global: true });
 		assert.match(block, /In projects with a package.json/);
+		assert.match(block, /oven run --brief npm test/);
 		const [written] = writeGlobalAgentFiles(block, home);
 		assert.deepEqual(written.map((p) => p.slice(home.length + 1)), [".claude/CLAUDE.md", ".codex/AGENTS.md"]);
 		assert.ok(!existsSync(join(home, ".gemini")));

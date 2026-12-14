@@ -21,11 +21,13 @@ export function agentBlock({ domain, scripts = {}, deploy = false, global = fals
 		"## Oven",
 		...(global
 			? ["In projects with a package.json, run tests and servers with oven, not on this machine. oven sends the",
-				"project (uncommitted changes too) to a fresh container on the oven, streams the output and keeps the exit code."]
+				"project (uncommitted changes too) to a fresh container on the oven and keeps the exit code: do not redirect its output or echo $?."]
 			: ["Run tests and servers with oven, not here. oven sends this project (uncommitted changes too) to a fresh",
-				"container on the oven, streams the output and keeps the exit code."]),
-		"- `oven run npm test`, `oven run npm run <script>`: npm on the oven; test-results etc. come back here",
-		...tests.map((s) => `- \`oven run npm run ${s}\``),
+				"container on the oven and keeps the exit code: do not redirect its output or echo $?."]),
+		"- `oven run --brief npm test`, `oven run --brief npm run <script>`: npm on the oven. --brief prints the summary and each failure; the full output goes to the file named on its last line (.oven/runs/<id>/output.log)",
+		"- Add `--docker` only when the run starts containers itself. Leave `--timeout` out (60m is right). A run of minutes: in the background, and read its report when it ends.",
+		"- A test framework's own report comes back here too (Playwright: test-results/results.json): read it for the details of a failure.",
+		...tests.map((s) => `- \`oven run --brief npm run ${s}\``),
 		`- \`oven up <name>[:port] -- <command>\`: an app at ${at}, returns once it listens; \`oven down <name>\` removes it`,
 		`- \`oven run --expose <name>[:port] -- <command>\`: a server inside a run at ${at} while it runs`,
 		...(deploy ? ["- `oven deploy`: this project's compose stack on the oven"] : []),
