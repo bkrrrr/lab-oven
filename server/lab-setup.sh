@@ -8,7 +8,7 @@
 #
 # Run on the server:  sudo bash lab-setup.sh [step]      (safe to re-run; finished parts are skipped)
 # Or from your Mac:   oven setup user@server [--only step]
-# Steps: all (default), check (read-only, no sudo needed), runner, traefik, key, watchdog, fan, snapshot.
+# Steps: all (default), check (read-only, no sudo needed), runner, ci-tools, traefik, key, watchdog, fan, snapshot.
 # Answers come from $LAB_ENV (default /opt/lab/lab.env; then it runs unattended), else it asks;
 # settings without secrets are kept in /opt/lab/lab.conf for the next run.
 set -euo pipefail
@@ -21,6 +21,7 @@ LAB_ENV=${LAB_ENV:-/opt/lab/lab.env}
 RUNNER_NAME=${RUNNER_NAME:-lab}      # name + label of the GitHub runner
 IMAGE=${IMAGE:-ubuntu:26.04}         # OS inside the containers
 MEM=${MEM:-10GiB}                    # memory cap per container (shared, not reserved)
+RUNNER_IMAGES_REF=${RUNNER_IMAGES_REF:-ubuntu26/20261129.15}   # GitHub's ubuntu-latest image the runner copies
 # DEV_IP (dev's address, outside your router's DHCP range) and DOMAIN (apps become <name>.$DOMAIN) are asked
 # DEV_SSH_KEY: a public key for ubuntu@dev (oven setup sends yours)
 # -----------------------------------------------------------------------------
@@ -181,6 +182,39 @@ setup_fan() {
   echo "mbpfan $(systemctl is-active mbpfan); fan at $(cat /sys/devices/platform/applesmc.768/fan1_input 2>/dev/null || echo '?') rpm"
 }
 
+# ---- ci-tools: the runner as GitHub's ubuntu-latest (jobs written for GitHub's runners run here unchanged) ----
+# GitHub's own scripts (actions/runner-images, at RUNNER_IMAGES_REF), for what workflows commonly use: apt as GitHub
+# configures it, its vital and common packages (compilers, zip, xvfb, ...), git and git-lfs, gh, yq, Python, zstd.
+# Docker is there already (provision: Docker's own packages, as in GitHub's image). Not the rest of the image (Android,
+# Java, browsers, ...: 80 GB), and not GitHub's tests of it (PowerShell). Run again after changing RUNNER_IMAGES_REF.
+CI_TOOLS="configure-apt install-apt-vital install-apt-common install-git install-git-lfs install-github-cli install-yq install-python install-zstd"
+ci_tools_script() {   # the script run inside ci (as root)
+  cat <<SCRIPT
+set -euo pipefail
+ref='$RUNNER_IMAGES_REF'
+done_file="/opt/runner-images/.done-\${ref//\//-}"
+[ -f "\$done_file" ] && { echo "ci has GitHub's tools of \$ref already."; exit 0; }
+rm -rf /opt/runner-images && mkdir -p /opt/runner-images && cd /opt/runner-images
+curl -fsSL "https://github.com/actions/runner-images/archive/refs/tags/\$ref.tar.gz" | tar xz --strip-components=3 --wildcards '*/images/ubuntu/*'
+cp toolsets/toolset-2604.json toolset.json
+export HELPER_SCRIPTS=/opt/runner-images/scripts/helpers INSTALLER_SCRIPT_FOLDER=/opt/runner-images DEBIAN_FRONTEND=noninteractive
+invoke_tests() { :; }   # GitHub's image tests (PowerShell, Pester) are not run here
+export -f invoke_tests
+apt-get update -q >/dev/null
+for s in $CI_TOOLS; do
+  echo "  \$s"
+  bash "scripts/build/\$s.sh" > "/var/log/runner-images-\$s.log" 2>&1 || { echo "FAILED: \$s (/var/log/runner-images-\$s.log in ci)"; tail -20 "/var/log/runner-images-\$s.log"; exit 1; }
+done
+touch "\$done_file"
+echo "ci has GitHub's tools of \$ref."
+SCRIPT
+}
+setup_ci_tools() {
+  step "ci as GitHub's ubuntu-latest: GitHub's scripts ($RUNNER_IMAGES_REF)"
+  exists ci || { echo "ERROR: no container ci yet (sudo bash $0)"; exit 1; }
+  ci_tools_script | lxc exec ci -- bash -s
+}
+
 # ---- check: what is there (read-only; the lxd group is enough) ------------------
 check() {
   local ok=0
@@ -191,6 +225,7 @@ check() {
   command -v lxc >/dev/null || return 1
   say "$(exists ci && echo yes || echo no)" "container ci $(lxc list ci -f csv -c s 2>/dev/null)"
   say "$(runner_registered && echo yes || echo no)" "GitHub runner registered in ci"
+  say "$(exists ci && lxc exec ci -- sh -c 'ls /opt/runner-images/.done-* >/dev/null 2>&1' && echo yes || echo no)" "GitHub's tools in ci (ci-tools)"
   say "$(exists dev && echo yes || echo no)" "container dev $(lxc list dev -f csv -c s 2>/dev/null) ${DEV_IP:-}"
   say "$(exists dev && lxc exec dev -- docker info >/dev/null 2>&1 && echo yes || echo no)" "Docker in dev"
   say "$(traefik_configured && echo yes || echo no)" "Traefik configured in dev ${DOMAIN:-}"
@@ -204,6 +239,8 @@ check() {
 }
 if [ "$STEP" = check ]; then check; exit $?; fi
 if [ "$STEP" = watchdog-script ]; then watchdog_script; exit 0; fi   # for the tests
+if [ "$STEP" = ci-tools-script ]; then ci_tools_script; exit 0; fi   # for the tests, and to run it by hand
+if [ "$STEP" = ci-tools ]; then setup_ci_tools; exit $?; fi         # the lxd group is enough
 if [ "$STEP" = key ]; then setup_key; exit $?; fi      # the lxd group is enough
 
 [ "$(id -u)" -eq 0 ] || { echo "Run with: sudo bash $0 $STEP"; exit 1; }
@@ -282,6 +319,7 @@ setup_ci() {
     security.acls.default.egress.action=allow security.acls.default.ingress.action=allow
   exists ci || { lxc init "$IMAGE" ci --network cibr0 "${CT_OPTS[@]}"; lxc start ci; }
   provision ci
+  setup_ci_tools
   setup_runner maybe
 }
 
@@ -413,5 +451,5 @@ EOF
   snapshot) take_snapshots ;;
   watchdog) setup_watchdog ;;
   fan)      setup_fan ;;
-  *)        echo "Unknown step '$STEP' (all, check, runner, traefik, key, watchdog, fan, snapshot)"; exit 2 ;;
+  *)        echo "Unknown step '$STEP' (all, check, runner, ci-tools, traefik, key, watchdog, fan, snapshot)"; exit 2 ;;
 esac

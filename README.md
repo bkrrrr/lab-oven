@@ -131,7 +131,8 @@ It asks for the oven's IP, the domain, your DNS provider's keys (OVH) for the ce
 GitHub runner token, then builds:
 
 - `dev`, the oven: its own IP on your network, Docker, and Traefik with a wildcard certificate;
-- `ci`, a GitHub Actions runner that reaches the internet but not your network;
+- `ci`, a GitHub Actions runner that reaches the internet but not your network, with the tools of GitHub's
+  `ubuntu-latest` installed by GitHub's own scripts (actions/runner-images): jobs written for GitHub's runners run here;
 - a network watchdog on the server: every 5 minutes it checks that the router answers. If not, it reconnects;
   if that did not help 5 minutes later, it reboots the server, at most twice in 24 hours and never in the first
   15 minutes after a boot. Past that limit (the router or the line is down) it only reconnects.
@@ -141,7 +142,7 @@ GitHub runner token, then builds:
 - a `clean` snapshot of both, for `oven reset`.
 
 Then the oven is yours (config and your ssh key). Running it again repairs or completes a server.
-`--only check|runner|traefik|key|watchdog|fan|snapshot` does one part, `--answers lab.env` answers from a file.
+`--only check|runner|ci-tools|traefik|key|watchdog|fan|snapshot` does one part, `--answers lab.env` answers from a file.
 
 An old Mac laptop as the server: `oven server` writes an installer that turns it into one.
 
