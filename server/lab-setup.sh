@@ -184,15 +184,17 @@ setup_fan() {
 
 # ---- ci-tools: the runner as GitHub's ubuntu-latest (jobs written for GitHub's runners run here unchanged) ----
 # GitHub's own scripts (actions/runner-images, at RUNNER_IMAGES_REF), for what workflows commonly use: apt as GitHub
-# configures it, its vital and common packages (compilers, zip, xvfb, ...), git and git-lfs, gh, yq, Python, zstd.
+# configures it, its vital and common packages (compilers, zip, xvfb, ...), git and git-lfs, gh, yq, Python, zstd,
+# Google Chrome (with it the desktop libraries, GTK and others, that Electron and headed browsers need).
 # Docker is there already (provision: Docker's own packages, as in GitHub's image). Not the rest of the image (Android,
-# Java, browsers, ...: 80 GB), and not GitHub's tests of it (PowerShell). Run again after changing RUNNER_IMAGES_REF.
-CI_TOOLS="configure-apt install-apt-vital install-apt-common install-git install-git-lfs install-github-cli install-yq install-python install-zstd"
+# Java, other browsers, ...: 80 GB), and not GitHub's tests of it (PowerShell). Runs again when RUNNER_IMAGES_REF or
+# the list below changes.
+CI_TOOLS="configure-apt install-apt-vital install-apt-common install-git install-git-lfs install-github-cli install-google-chrome install-yq install-python install-zstd"
 ci_tools_script() {   # the script run inside ci (as root)
   cat <<SCRIPT
 set -euo pipefail
 ref='$RUNNER_IMAGES_REF'
-done_file="/opt/runner-images/.done-\${ref//\//-}"
+done_file="/opt/runner-images/.done-\${ref//\//-}-$(printf %s "$CI_TOOLS" | cksum | cut -d' ' -f1)"
 [ -f "\$done_file" ] && { echo "ci has GitHub's tools of \$ref already."; exit 0; }
 rm -rf /opt/runner-images && mkdir -p /opt/runner-images && cd /opt/runner-images
 curl -fsSL "https://github.com/actions/runner-images/archive/refs/tags/\$ref.tar.gz" | tar xz --strip-components=3 --wildcards '*/images/ubuntu/*'

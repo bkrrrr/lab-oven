@@ -131,3 +131,8 @@ App repos outside the npm workspace, a CAP system, its apps built from GitHub. *
 
   **0.2.11:** `ci-tools` (part of `all`, `--only ci-tools`): GitHub's own scripts from actions/runner-images at a
   pinned release (`RUNNER_IMAGES_REF`) install those tools as GitHub's image does; `check` shows it.
+- **Electron on the runner.** With `ci-tools` the desktop suite still failed: `libgtk-3.so.0` missing (GitHub's image
+  has it with its browsers), and on the lab's CPU without AVX2 Node 26 dies unpacking Electron's zip.
+
+  **0.2.12:** `ci-tools` also runs GitHub's `install-google-chrome` (Chrome and the desktop libraries), and runs again
+  when its list changes. The unzip is the workflow's own matter (foundation unpacks with Python).

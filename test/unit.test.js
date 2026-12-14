@@ -489,5 +489,7 @@ test("ci-tools: GitHub's own runner-image scripts, at a pinned release, in the o
 	const order = [...script.matchAll(/for s in (.*); do/g)][0][1].split(" ");
 	assert.deepEqual(order.slice(0, 3), ["configure-apt", "install-apt-vital", "install-apt-common"]);
 	assert.ok(order.includes("install-github-cli") && order.includes("install-yq"));
+	assert.ok(order.includes("install-google-chrome"), "Chrome, and with it GTK and the other libraries Electron needs");
+	assert.match(script, /done_file=.*-\d+"/, "the marker names the list too, so a longer list runs again");
 	assert.equal(spawnSync("bash", ["-n"], { input: script }).status, 0, "the script parses");
 });
