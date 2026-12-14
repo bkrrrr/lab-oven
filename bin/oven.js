@@ -35,7 +35,8 @@ const HELP = `oven ${version}: put your project in the oven: your own Linux mach
 Setting up an oven:
   oven setup user@server               builds it on an Ubuntu Server over ssh: LXD, the oven "dev" (Docker, Traefik,
                                        https://<name>.<domain>), a GitHub runner "ci"; then it becomes your oven
-  oven setup [server] --only <step>    check (read-only), runner, traefik, key (your ssh key on the oven),
+  oven setup [server] --only <step>    check (read-only), runner, ci-tools (the runner as GitHub's ubuntu-latest),
+                                       traefik, key (your ssh key on the oven),
                                        watchdog (reconnect or reboot when the network stalls),
                                        fan (an old Mac's fan follows the CPU temperature: mbpfan), snapshot
   oven setup --answers lab.env         answers from a file instead of questions · --here: on this machine (Ubuntu)

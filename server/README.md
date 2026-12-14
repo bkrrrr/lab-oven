@@ -2,7 +2,7 @@
 
 What you get: Ubuntu Server running only LXD, with two system containers:
 
-- **ci**: a GitHub Actions runner with Docker. Jobs get root inside it only; it reaches the internet, not your home network.
+- **ci**: a GitHub Actions runner with Docker and the tools of GitHub's `ubuntu-latest` (GitHub's own install scripts). Jobs get root inside it only; it reaches the internet, not your home network.
 - **dev**: the oven. It has Docker and Traefik, its own IP on your network, and `https://<name>.<domain>` with a Let's Encrypt wildcard certificate.
 
 Both keep a `clean` snapshot (`oven reset`). A watchdog on the server checks every 5 minutes that the router

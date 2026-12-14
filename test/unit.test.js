@@ -481,3 +481,13 @@ test("deploy: the config's URLs must answer 2xx/3xx, the stack's own may answer 
 	assert.ok(answered("404", false));
 	for (const c of ["502", "timeout"]) assert.ok(!answered(c, false), c);
 });
+
+test("ci-tools: GitHub's own runner-image scripts, at a pinned release, in the order GitHub runs them", () => {
+	const script = spawnSync("bash", ["server/lab-setup.sh"], { env: { ...process.env, LAB_ONLY: "ci-tools-script", RUNNER_IMAGES_REF: "ubuntu26/20990101.1" }, encoding: "utf8" }).stdout;
+	assert.match(script, /ref='ubuntu26\/20990101\.1'/);
+	assert.match(script, /actions\/runner-images\/archive\/refs\/tags\/\$ref\.tar\.gz/);
+	const order = [...script.matchAll(/for s in (.*); do/g)][0][1].split(" ");
+	assert.deepEqual(order.slice(0, 3), ["configure-apt", "install-apt-vital", "install-apt-common"]);
+	assert.ok(order.includes("install-github-cli") && order.includes("install-yq"));
+	assert.equal(spawnSync("bash", ["-n"], { input: script }).status, 0, "the script parses");
+});

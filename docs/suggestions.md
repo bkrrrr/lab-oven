@@ -126,3 +126,8 @@ App repos outside the npm workspace, a CAP system, its apps built from GitHub. *
   gets: 80 °C near idle, hotter through hours of test runs, when the Wi-Fi stalled on 2026-12-13.
 
   **0.2.10:** `oven setup` installs mbpfan on a Mac (`--only fan` on an existing server), and `check` shows it.
+- **The runner isn't GitHub's image.** `ci` had Docker, curl and jq; jobs written for `ubuntu-latest` missed gh, yq,
+  zip, xvfb, compilers and pip when the runner took them (label `ubuntu-latest` on it, 2026-12-14).
+
+  **0.2.11:** `ci-tools` (part of `all`, `--only ci-tools`): GitHub's own scripts from actions/runner-images at a
+  pinned release (`RUNNER_IMAGES_REF`) install those tools as GitHub's image does; `check` shows it.
