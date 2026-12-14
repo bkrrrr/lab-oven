@@ -1,0 +1,923 @@
+[1/40] [launchpad] › tests/order-1.spec.mjs:11:5 › orders › row 1 shows the total
+[2/40] [launchpad] › tests/order-2.spec.mjs:12:5 › orders › row 2 shows the total
+[3/40] [launchpad] › tests/order-3.spec.mjs:13:5 › orders › row 3 shows the total
+[4/40] [launchpad] › tests/order-4.spec.mjs:14:5 › orders › row 4 shows the total
+[5/40] [launchpad] › tests/order-0.spec.mjs:15:5 › orders › row 5 shows the total
+[6/40] [launchpad] › tests/order-1.spec.mjs:16:5 › orders › row 6 shows the total
+[7/40] [launchpad] › tests/order-2.spec.mjs:17:5 › orders › row 7 shows the total
+[8/40] [launchpad] › tests/order-3.spec.mjs:18:5 › orders › row 8 shows the total
+[9/40] [launchpad] › tests/order-4.spec.mjs:19:5 › orders › row 9 shows the total
+[10/40] [launchpad] › tests/order-0.spec.mjs:20:5 › orders › row 10 shows the total
+[11/40] [launchpad] › tests/order-1.spec.mjs:21:5 › orders › row 11 shows the total
+[12/40] [launchpad] › tests/order-2.spec.mjs:22:5 › orders › row 12 shows the total
+[13/40] [launchpad] › tests/order-3.spec.mjs:23:5 › orders › row 13 shows the total
+[14/40] [launchpad] › tests/order-4.spec.mjs:24:5 › orders › row 14 shows the total
+[15/40] [launchpad] › tests/order-0.spec.mjs:25:5 › orders › row 15 shows the total
+[16/40] [launchpad] › tests/order-1.spec.mjs:26:5 › orders › row 16 shows the total
+[17/40] [launchpad] › tests/order-2.spec.mjs:27:5 › orders › row 17 shows the total
+[18/40] [launchpad] › tests/order-3.spec.mjs:28:5 › orders › row 18 shows the total
+[19/40] [launchpad] › tests/order-4.spec.mjs:29:5 › orders › row 19 shows the total
+[20/40] [launchpad] › tests/order-0.spec.mjs:30:5 › orders › row 20 shows the total
+[21/40] [launchpad] › tests/order-1.spec.mjs:31:5 › orders › row 21 shows the total
+[22/40] [launchpad] › tests/order-2.spec.mjs:32:5 › orders › row 22 shows the total
+[23/40] [launchpad] › tests/order-3.spec.mjs:33:5 › orders › row 23 shows the total
+[24/40] [launchpad] › tests/order-4.spec.mjs:34:5 › orders › row 24 shows the total
+[25/40] [launchpad] › tests/order-0.spec.mjs:35:5 › orders › row 25 shows the total
+[26/40] [launchpad] › tests/order-1.spec.mjs:36:5 › orders › row 26 shows the total
+[27/40] [launchpad] › tests/order-2.spec.mjs:37:5 › orders › row 27 shows the total
+[28/40] [launchpad] › tests/order-3.spec.mjs:38:5 › orders › row 28 shows the total
+[29/40] [launchpad] › tests/order-4.spec.mjs:39:5 › orders › row 29 shows the total
+[30/40] [launchpad] › tests/order-0.spec.mjs:40:5 › orders › row 30 shows the total
+[31/40] [launchpad] › tests/order-1.spec.mjs:41:5 › orders › row 31 shows the total
+[32/40] [launchpad] › tests/order-2.spec.mjs:42:5 › orders › row 32 shows the total
+[33/40] [launchpad] › tests/order-3.spec.mjs:43:5 › orders › row 33 shows the total
+[34/40] [launchpad] › tests/order-4.spec.mjs:44:5 › orders › row 34 shows the total
+[35/40] [launchpad] › tests/order-0.spec.mjs:45:5 › orders › row 35 shows the total
+[36/40] [launchpad] › tests/order-1.spec.mjs:46:5 › orders › row 36 shows the total
+[37/40] [launchpad] › tests/order-2.spec.mjs:47:5 › orders › row 37 shows the total
+[38/40] [launchpad] › tests/order-3.spec.mjs:48:5 › orders › row 38 shows the total
+[39/40] [launchpad] › tests/order-4.spec.mjs:49:5 › orders › row 39 shows the total
+[40/40] [launchpad] › tests/order-0.spec.mjs:50:5 › orders › row 40 shows the total
+
+  1) [launchpad] › tests/order-1.spec.mjs:11:5 › orders › row 1 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(1).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(1)
+
+       10 |   await page.goto('/orders');
+    > 11 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      12 | });
+
+        at /app/tests/order-1.spec.mjs:11:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  2) [launchpad] › tests/order-2.spec.mjs:12:5 › orders › row 2 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(2).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(2)
+
+       11 |   await page.goto('/orders');
+    > 12 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      13 | });
+
+        at /app/tests/order-2.spec.mjs:12:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  3) [launchpad] › tests/order-3.spec.mjs:13:5 › orders › row 3 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(3).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(3)
+
+       12 |   await page.goto('/orders');
+    > 13 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      14 | });
+
+        at /app/tests/order-3.spec.mjs:13:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  4) [launchpad] › tests/order-4.spec.mjs:14:5 › orders › row 4 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(4).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(4)
+
+       13 |   await page.goto('/orders');
+    > 14 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      15 | });
+
+        at /app/tests/order-4.spec.mjs:14:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  5) [launchpad] › tests/order-0.spec.mjs:15:5 › orders › row 5 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(5).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(5)
+
+       14 |   await page.goto('/orders');
+    > 15 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      16 | });
+
+        at /app/tests/order-0.spec.mjs:15:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  6) [launchpad] › tests/order-1.spec.mjs:16:5 › orders › row 6 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(6).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(6)
+
+       15 |   await page.goto('/orders');
+    > 16 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      17 | });
+
+        at /app/tests/order-1.spec.mjs:16:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  7) [launchpad] › tests/order-2.spec.mjs:17:5 › orders › row 7 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(7).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(7)
+
+       16 |   await page.goto('/orders');
+    > 17 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      18 | });
+
+        at /app/tests/order-2.spec.mjs:17:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  8) [launchpad] › tests/order-3.spec.mjs:18:5 › orders › row 8 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(8).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(8)
+
+       17 |   await page.goto('/orders');
+    > 18 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      19 | });
+
+        at /app/tests/order-3.spec.mjs:18:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  9) [launchpad] › tests/order-4.spec.mjs:19:5 › orders › row 9 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(9).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(9)
+
+       18 |   await page.goto('/orders');
+    > 19 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      20 | });
+
+        at /app/tests/order-4.spec.mjs:19:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  10) [launchpad] › tests/order-0.spec.mjs:20:5 › orders › row 10 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(10).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(10)
+
+       19 |   await page.goto('/orders');
+    > 20 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      21 | });
+
+        at /app/tests/order-0.spec.mjs:20:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  11) [launchpad] › tests/order-1.spec.mjs:21:5 › orders › row 11 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(11).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(11)
+
+       20 |   await page.goto('/orders');
+    > 21 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      22 | });
+
+        at /app/tests/order-1.spec.mjs:21:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  12) [launchpad] › tests/order-2.spec.mjs:22:5 › orders › row 12 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(12).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(12)
+
+       21 |   await page.goto('/orders');
+    > 22 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      23 | });
+
+        at /app/tests/order-2.spec.mjs:22:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  13) [launchpad] › tests/order-3.spec.mjs:23:5 › orders › row 13 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(13).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(13)
+
+       22 |   await page.goto('/orders');
+    > 23 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      24 | });
+
+        at /app/tests/order-3.spec.mjs:23:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  14) [launchpad] › tests/order-4.spec.mjs:24:5 › orders › row 14 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(14).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(14)
+
+       23 |   await page.goto('/orders');
+    > 24 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      25 | });
+
+        at /app/tests/order-4.spec.mjs:24:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  15) [launchpad] › tests/order-0.spec.mjs:25:5 › orders › row 15 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(15).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(15)
+
+       24 |   await page.goto('/orders');
+    > 25 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      26 | });
+
+        at /app/tests/order-0.spec.mjs:25:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  16) [launchpad] › tests/order-1.spec.mjs:26:5 › orders › row 16 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(16).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(16)
+
+       25 |   await page.goto('/orders');
+    > 26 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      27 | });
+
+        at /app/tests/order-1.spec.mjs:26:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  17) [launchpad] › tests/order-2.spec.mjs:27:5 › orders › row 17 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(17).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(17)
+
+       26 |   await page.goto('/orders');
+    > 27 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      28 | });
+
+        at /app/tests/order-2.spec.mjs:27:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  18) [launchpad] › tests/order-3.spec.mjs:28:5 › orders › row 18 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(18).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(18)
+
+       27 |   await page.goto('/orders');
+    > 28 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      29 | });
+
+        at /app/tests/order-3.spec.mjs:28:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  19) [launchpad] › tests/order-4.spec.mjs:29:5 › orders › row 19 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(19).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(19)
+
+       28 |   await page.goto('/orders');
+    > 29 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      30 | });
+
+        at /app/tests/order-4.spec.mjs:29:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  20) [launchpad] › tests/order-0.spec.mjs:30:5 › orders › row 20 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(20).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(20)
+
+       29 |   await page.goto('/orders');
+    > 30 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      31 | });
+
+        at /app/tests/order-0.spec.mjs:30:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  21) [launchpad] › tests/order-1.spec.mjs:31:5 › orders › row 21 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(21).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(21)
+
+       30 |   await page.goto('/orders');
+    > 31 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      32 | });
+
+        at /app/tests/order-1.spec.mjs:31:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  22) [launchpad] › tests/order-2.spec.mjs:32:5 › orders › row 22 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(22).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(22)
+
+       31 |   await page.goto('/orders');
+    > 32 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      33 | });
+
+        at /app/tests/order-2.spec.mjs:32:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  23) [launchpad] › tests/order-3.spec.mjs:33:5 › orders › row 23 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(23).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(23)
+
+       32 |   await page.goto('/orders');
+    > 33 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      34 | });
+
+        at /app/tests/order-3.spec.mjs:33:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  24) [launchpad] › tests/order-4.spec.mjs:34:5 › orders › row 24 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(24).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(24)
+
+       33 |   await page.goto('/orders');
+    > 34 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      35 | });
+
+        at /app/tests/order-4.spec.mjs:34:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  25) [launchpad] › tests/order-0.spec.mjs:35:5 › orders › row 25 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(25).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(25)
+
+       34 |   await page.goto('/orders');
+    > 35 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      36 | });
+
+        at /app/tests/order-0.spec.mjs:35:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  26) [launchpad] › tests/order-1.spec.mjs:36:5 › orders › row 26 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(26).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(26)
+
+       35 |   await page.goto('/orders');
+    > 36 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      37 | });
+
+        at /app/tests/order-1.spec.mjs:36:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  27) [launchpad] › tests/order-2.spec.mjs:37:5 › orders › row 27 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(27).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(27)
+
+       36 |   await page.goto('/orders');
+    > 37 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      38 | });
+
+        at /app/tests/order-2.spec.mjs:37:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  28) [launchpad] › tests/order-3.spec.mjs:38:5 › orders › row 28 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(28).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(28)
+
+       37 |   await page.goto('/orders');
+    > 38 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      39 | });
+
+        at /app/tests/order-3.spec.mjs:38:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  29) [launchpad] › tests/order-4.spec.mjs:39:5 › orders › row 29 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(29).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(29)
+
+       38 |   await page.goto('/orders');
+    > 39 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      40 | });
+
+        at /app/tests/order-4.spec.mjs:39:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  30) [launchpad] › tests/order-0.spec.mjs:40:5 › orders › row 30 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(30).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(30)
+
+       39 |   await page.goto('/orders');
+    > 40 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      41 | });
+
+        at /app/tests/order-0.spec.mjs:40:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  31) [launchpad] › tests/order-1.spec.mjs:41:5 › orders › row 31 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(31).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(31)
+
+       40 |   await page.goto('/orders');
+    > 41 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      42 | });
+
+        at /app/tests/order-1.spec.mjs:41:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  32) [launchpad] › tests/order-2.spec.mjs:42:5 › orders › row 32 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(32).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(32)
+
+       41 |   await page.goto('/orders');
+    > 42 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      43 | });
+
+        at /app/tests/order-2.spec.mjs:42:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  33) [launchpad] › tests/order-3.spec.mjs:43:5 › orders › row 33 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(33).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(33)
+
+       42 |   await page.goto('/orders');
+    > 43 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      44 | });
+
+        at /app/tests/order-3.spec.mjs:43:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  34) [launchpad] › tests/order-4.spec.mjs:44:5 › orders › row 34 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(34).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(34)
+
+       43 |   await page.goto('/orders');
+    > 44 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      45 | });
+
+        at /app/tests/order-4.spec.mjs:44:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  35) [launchpad] › tests/order-0.spec.mjs:45:5 › orders › row 35 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(35).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(35)
+
+       44 |   await page.goto('/orders');
+    > 45 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      46 | });
+
+        at /app/tests/order-0.spec.mjs:45:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  36) [launchpad] › tests/order-1.spec.mjs:46:5 › orders › row 36 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(36).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(36)
+
+       45 |   await page.goto('/orders');
+    > 46 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      47 | });
+
+        at /app/tests/order-1.spec.mjs:46:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  37) [launchpad] › tests/order-2.spec.mjs:47:5 › orders › row 37 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(37).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(37)
+
+       46 |   await page.goto('/orders');
+    > 47 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      48 | });
+
+        at /app/tests/order-2.spec.mjs:47:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  38) [launchpad] › tests/order-3.spec.mjs:48:5 › orders › row 38 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(38).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(38)
+
+       47 |   await page.goto('/orders');
+    > 48 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      49 | });
+
+        at /app/tests/order-3.spec.mjs:48:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  39) [launchpad] › tests/order-4.spec.mjs:49:5 › orders › row 39 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(39).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(39)
+
+       48 |   await page.goto('/orders');
+    > 49 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      50 | });
+
+        at /app/tests/order-4.spec.mjs:49:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  40) [launchpad] › tests/order-0.spec.mjs:50:5 › orders › row 40 shows the total ───────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('row').nth(40).getByRole('cell', { name: 'Total' })
+    Expected: "12,40 €"
+    Received: "12,04 €"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toHaveText" with timeout 30000ms
+      - waiting for getByRole('row').nth(40)
+
+       49 |   await page.goto('/orders');
+    > 50 |   await expect(total).toHaveText('12,40 €');
+         |                       ^
+      51 | });
+
+        at /app/tests/order-0.spec.mjs:50:23
+        at /app/node_modules/@playwright/test/lib/runner.js:1:1
+
+  40 failed
+  0 passed (3.1m)
+::error file=tests/order-1.spec.mjs,line=11,col=5,endLine=11,endColumn=10,title=[launchpad] › tests/order-1.spec.mjs%3A11%3A5 › orders › row 1 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(1).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 11 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-1.spec.mjs:11:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-2.spec.mjs,line=12,col=5,endLine=12,endColumn=10,title=[launchpad] › tests/order-2.spec.mjs%3A12%3A5 › orders › row 2 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(2).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 12 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-2.spec.mjs:12:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-3.spec.mjs,line=13,col=5,endLine=13,endColumn=10,title=[launchpad] › tests/order-3.spec.mjs%3A13%3A5 › orders › row 3 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(3).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 13 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-3.spec.mjs:13:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-4.spec.mjs,line=14,col=5,endLine=14,endColumn=10,title=[launchpad] › tests/order-4.spec.mjs%3A14%3A5 › orders › row 4 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(4).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 14 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-4.spec.mjs:14:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-0.spec.mjs,line=15,col=5,endLine=15,endColumn=10,title=[launchpad] › tests/order-0.spec.mjs%3A15%3A5 › orders › row 5 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(5).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 15 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-0.spec.mjs:15:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-1.spec.mjs,line=16,col=5,endLine=16,endColumn=10,title=[launchpad] › tests/order-1.spec.mjs%3A16%3A5 › orders › row 6 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(6).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 16 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-1.spec.mjs:16:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-2.spec.mjs,line=17,col=5,endLine=17,endColumn=10,title=[launchpad] › tests/order-2.spec.mjs%3A17%3A5 › orders › row 7 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(7).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 17 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-2.spec.mjs:17:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-3.spec.mjs,line=18,col=5,endLine=18,endColumn=10,title=[launchpad] › tests/order-3.spec.mjs%3A18%3A5 › orders › row 8 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(8).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 18 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-3.spec.mjs:18:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-4.spec.mjs,line=19,col=5,endLine=19,endColumn=10,title=[launchpad] › tests/order-4.spec.mjs%3A19%3A5 › orders › row 9 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(9).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 19 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-4.spec.mjs:19:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-0.spec.mjs,line=20,col=5,endLine=20,endColumn=10,title=[launchpad] › tests/order-0.spec.mjs%3A20%3A5 › orders › row 10 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(10).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 20 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-0.spec.mjs:20:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-1.spec.mjs,line=21,col=5,endLine=21,endColumn=10,title=[launchpad] › tests/order-1.spec.mjs%3A21%3A5 › orders › row 11 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(11).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 21 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-1.spec.mjs:21:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-2.spec.mjs,line=22,col=5,endLine=22,endColumn=10,title=[launchpad] › tests/order-2.spec.mjs%3A22%3A5 › orders › row 12 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(12).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 22 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-2.spec.mjs:22:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-3.spec.mjs,line=23,col=5,endLine=23,endColumn=10,title=[launchpad] › tests/order-3.spec.mjs%3A23%3A5 › orders › row 13 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(13).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 23 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-3.spec.mjs:23:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-4.spec.mjs,line=24,col=5,endLine=24,endColumn=10,title=[launchpad] › tests/order-4.spec.mjs%3A24%3A5 › orders › row 14 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(14).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 24 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-4.spec.mjs:24:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-0.spec.mjs,line=25,col=5,endLine=25,endColumn=10,title=[launchpad] › tests/order-0.spec.mjs%3A25%3A5 › orders › row 15 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(15).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 25 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-0.spec.mjs:25:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-1.spec.mjs,line=26,col=5,endLine=26,endColumn=10,title=[launchpad] › tests/order-1.spec.mjs%3A26%3A5 › orders › row 16 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(16).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 26 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-1.spec.mjs:26:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-2.spec.mjs,line=27,col=5,endLine=27,endColumn=10,title=[launchpad] › tests/order-2.spec.mjs%3A27%3A5 › orders › row 17 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(17).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 27 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-2.spec.mjs:27:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-3.spec.mjs,line=28,col=5,endLine=28,endColumn=10,title=[launchpad] › tests/order-3.spec.mjs%3A28%3A5 › orders › row 18 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(18).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 28 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-3.spec.mjs:28:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-4.spec.mjs,line=29,col=5,endLine=29,endColumn=10,title=[launchpad] › tests/order-4.spec.mjs%3A29%3A5 › orders › row 19 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(19).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 29 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-4.spec.mjs:29:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-0.spec.mjs,line=30,col=5,endLine=30,endColumn=10,title=[launchpad] › tests/order-0.spec.mjs%3A30%3A5 › orders › row 20 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(20).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 30 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-0.spec.mjs:30:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-1.spec.mjs,line=31,col=5,endLine=31,endColumn=10,title=[launchpad] › tests/order-1.spec.mjs%3A31%3A5 › orders › row 21 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(21).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 31 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-1.spec.mjs:31:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-2.spec.mjs,line=32,col=5,endLine=32,endColumn=10,title=[launchpad] › tests/order-2.spec.mjs%3A32%3A5 › orders › row 22 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(22).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 32 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-2.spec.mjs:32:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-3.spec.mjs,line=33,col=5,endLine=33,endColumn=10,title=[launchpad] › tests/order-3.spec.mjs%3A33%3A5 › orders › row 23 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(23).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 33 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-3.spec.mjs:33:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-4.spec.mjs,line=34,col=5,endLine=34,endColumn=10,title=[launchpad] › tests/order-4.spec.mjs%3A34%3A5 › orders › row 24 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(24).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 34 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-4.spec.mjs:34:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-0.spec.mjs,line=35,col=5,endLine=35,endColumn=10,title=[launchpad] › tests/order-0.spec.mjs%3A35%3A5 › orders › row 25 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(25).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 35 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-0.spec.mjs:35:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-1.spec.mjs,line=36,col=5,endLine=36,endColumn=10,title=[launchpad] › tests/order-1.spec.mjs%3A36%3A5 › orders › row 26 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(26).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 36 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-1.spec.mjs:36:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-2.spec.mjs,line=37,col=5,endLine=37,endColumn=10,title=[launchpad] › tests/order-2.spec.mjs%3A37%3A5 › orders › row 27 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(27).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 37 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-2.spec.mjs:37:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-3.spec.mjs,line=38,col=5,endLine=38,endColumn=10,title=[launchpad] › tests/order-3.spec.mjs%3A38%3A5 › orders › row 28 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(28).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 38 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-3.spec.mjs:38:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-4.spec.mjs,line=39,col=5,endLine=39,endColumn=10,title=[launchpad] › tests/order-4.spec.mjs%3A39%3A5 › orders › row 29 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(29).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 39 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-4.spec.mjs:39:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-0.spec.mjs,line=40,col=5,endLine=40,endColumn=10,title=[launchpad] › tests/order-0.spec.mjs%3A40%3A5 › orders › row 30 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(30).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 40 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-0.spec.mjs:40:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-1.spec.mjs,line=41,col=5,endLine=41,endColumn=10,title=[launchpad] › tests/order-1.spec.mjs%3A41%3A5 › orders › row 31 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(31).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 41 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-1.spec.mjs:41:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-2.spec.mjs,line=42,col=5,endLine=42,endColumn=10,title=[launchpad] › tests/order-2.spec.mjs%3A42%3A5 › orders › row 32 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(32).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 42 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-2.spec.mjs:42:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-3.spec.mjs,line=43,col=5,endLine=43,endColumn=10,title=[launchpad] › tests/order-3.spec.mjs%3A43%3A5 › orders › row 33 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(33).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 43 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-3.spec.mjs:43:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-4.spec.mjs,line=44,col=5,endLine=44,endColumn=10,title=[launchpad] › tests/order-4.spec.mjs%3A44%3A5 › orders › row 34 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(34).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 44 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-4.spec.mjs:44:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-0.spec.mjs,line=45,col=5,endLine=45,endColumn=10,title=[launchpad] › tests/order-0.spec.mjs%3A45%3A5 › orders › row 35 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(35).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 45 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-0.spec.mjs:45:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-1.spec.mjs,line=46,col=5,endLine=46,endColumn=10,title=[launchpad] › tests/order-1.spec.mjs%3A46%3A5 › orders › row 36 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(36).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 46 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-1.spec.mjs:46:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-2.spec.mjs,line=47,col=5,endLine=47,endColumn=10,title=[launchpad] › tests/order-2.spec.mjs%3A47%3A5 › orders › row 37 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(37).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 47 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-2.spec.mjs:47:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-3.spec.mjs,line=48,col=5,endLine=48,endColumn=10,title=[launchpad] › tests/order-3.spec.mjs%3A48%3A5 › orders › row 38 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(38).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 48 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-3.spec.mjs:48:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-4.spec.mjs,line=49,col=5,endLine=49,endColumn=10,title=[launchpad] › tests/order-4.spec.mjs%3A49%3A5 › orders › row 39 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(39).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 49 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-4.spec.mjs:49:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1
+::error file=tests/order-0.spec.mjs,line=50,col=5,endLine=50,endColumn=10,title=[launchpad] › tests/order-0.spec.mjs%3A50%3A5 › orders › row 40 shows the total::Error: expect(locator).toHaveText(expected) failed%0A%0ALocator: getByRole('row').nth(40).getByRole('cell', { name: 'Total' })%0AExpected: "12,40 €"%0AReceived: "12,04 €"%0ATimeout: 30000ms%0A%0ACall log:%0A  - Expect "toHaveText" with timeout 30000ms%0A%0A> 50 |   await expect(total).toHaveText('12,40 €');%0A%0A    at /app/tests/order-0.spec.mjs:50:23%0A    at /app/node_modules/@playwright/test/lib/runner.js:1:1

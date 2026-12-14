@@ -7,14 +7,15 @@
 // ends before the run.
 import { spawn } from "node:child_process";
 import { PassThrough } from "node:stream";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { brief } from "./brief.js";
 import { labels } from "./docker.js";
 import { folderFiles, tarStream } from "./pack.js";
 import { ssh, sshSpawn, sshSync } from "./ssh.js";
-import { fail, q } from "./util.js";
+import { fail, q, stripAnsi } from "./util.js";
 
 // --prefer-offline: what the shared npm cache (the volume oven-npm) holds is not checked with the registry again
 const QUIET = "--prefer-offline --no-audit --no-fund --loglevel=error";
@@ -192,12 +193,13 @@ export function parseBusy(text) {
 /**
  * The script that starts the run and waits for it, with its watcher: when the ssh session's input ends before
  * the run is over (the oven run here is gone), the run is removed (--keep: stopped, for oven debug).
+ * merge: the run's stderr on its stdout too, so that one stream holds all of its output (--brief).
  */
-export function attachScript(name, { remove, keep }) {
+export function attachScript(name, { remove, keep, merge = false }) {
 	const done = `/tmp/${name}.done`;
 	const end = keep ? `docker stop -t 5 ${name}` : `docker rm -fv ${name}`;
 	return `( cat >/dev/null; [ -e ${done} ] || { echo "$(date -Is) oven run gone, ${name} ended" >>/tmp/oven-watch.log; ${end}; }; rm -f ${done} ) <&0 >/dev/null 2>&1 &
-docker start -a ${name}; c=$?; touch ${done}; ${remove} exit $c`;
+docker start -a ${name}${merge ? " 2>&1" : ""}; c=$?; touch ${done}; ${remove} exit $c`;
 }
 
 /**
@@ -251,44 +253,53 @@ export async function runOnOven(oven, spec) {
 	const later = spec.get?.length || spec.results?.length; // files to copy out first
 	const remove = spec.keep || later ? "" : `docker rm -fv ${name} >/dev/null 2>&1;`;
 
-	const say = (text) => { if (!spec.quiet) console.error(`oven › ${text}`); };
+	// oven's own lines: on stderr; with --brief on stdout, where the report is (one stream for an agent)
+	const note = spec.brief ? console.log : console.error;
+	const say = (text) => { if (!spec.quiet) note(`oven › ${text}`); };
 	say(`${name} · ${spec.image} · ${files.length} files${spec.docker ? " · the oven's Docker, the host's network" : ""}`);
 	// 1: the container with the files in it (the session's input is the files); how busy the oven is
 	const made = await ssh(oven.host, `${BUSY}; ${create} >/dev/null || exit 125; docker cp - ${name}:/app || { docker rm -fv ${name} >/dev/null 2>&1; exit 125; }`,
 		{ input: tarStream(spec.root, files), compress: true, capture: true });
 	if (made.code !== 0) {
-		if (made.code === 125) console.error("oven › the container could not be created (image name? oven doctor)");
+		if (made.code === 125) note("oven › the container could not be created (image name? oven doctor)");
 		return made.code;
 	}
-	const note = busyNote(parseBusy(made.stdout) ?? { runs: 0, load: 0, cpus: 0 });
-	if (note) say(note);
-	if (exposed) console.error(`oven › https://${exposed.name}.${oven.domain} → port ${exposed.port} while it runs`);
+	const busy = busyNote(parseBusy(made.stdout) ?? { runs: 0, load: 0, cpus: 0 });
+	if (busy) say(busy);
+	if (exposed) note(`oven › https://${exposed.name}.${oven.domain} → port ${exposed.port} while it runs`);
 
-	// 2: the run, its output here; the session's input stays open as long as this process lives
+	// 2: the run, its output here (--brief: all of it, captured, for the report); the session's input stays open as
+	// long as this process lives
 	const alive = new PassThrough();
 	let interrupted = false;
 	const onSignal = () => { interrupted = true; };
 	process.on("SIGINT", onSignal);
-	const { code } = await ssh(oven.host, attachScript(name, { remove, keep: spec.keep }), { input: alive });
+	const attach = attachScript(name, { remove, keep: spec.keep, merge: spec.brief });
+	const { code, stdout: whole } = await ssh(oven.host, attach, { input: alive, capture: spec.brief });
 	process.off("SIGINT", onSignal);
 	alive.destroy();
 	if (interrupted) {
 		sshSync(oven.host, `docker rm -fv ${name} >/dev/null 2>&1`);
-		console.error(`oven › stopped, ${name} removed`);
+		note(`oven › stopped, ${name} removed`);
 		return 130;
 	}
-	if (code === 124) console.error(`oven › ended by its timeout (${spec.timeout} s, --timeout): its command did not end (above: what was still running)`);
+	if (code === 124) note(`oven › ended by its timeout (${spec.timeout} s, --timeout): its command did not end (above: what was still running)`);
 	if (spec.results?.length) await copyResults(oven.host, name, `/app/${spec.cwd ?? "."}`, spec.results, spec.here, say);
+	if (spec.get?.length || spec.brief) mkdirSync(join(spec.out, id), { recursive: true });
 	if (spec.get?.length) {
-		const out = join(spec.out, id);
-		mkdirSync(out, { recursive: true });
 		for (const path of spec.get) {
-			const got = await copyOut(oven.host, name, path, out);
-			console.error(got ? `oven › ${path} → ${join(out, path.split("/").filter(Boolean).pop())}` : `oven › ${path}: not there`);
+			const got = await copyOut(oven.host, name, path, join(spec.out, id));
+			note(got ? `oven › ${path} → ${join(spec.out, id, path.split("/").filter(Boolean).pop())}` : `oven › ${path}: not there`);
 		}
 	}
 	if (later && !spec.keep) sshSync(oven.host, `docker rm -fv ${name} >/dev/null 2>&1`);
-	if (spec.keep) console.error(`oven › kept: oven sh ${name} · oven debug ${name} · oven clean removes it`);
+	if (spec.keep) note(`oven › kept: oven sh ${name} · oven debug ${name} · oven clean removes it`);
+	if (spec.brief) {
+		// the whole output in the run's folder; the report (last: its last line names the file) on stdout
+		const logFile = resolve(spec.out, id, "output.log");
+		writeFileSync(logFile, stripAnsi(whole));
+		console.log(brief(stripAnsi(whole), { exitCode: code, logFile }));
+	}
 	return code;
 }
 

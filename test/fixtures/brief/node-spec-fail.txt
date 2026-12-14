@@ -1,0 +1,32 @@
+▶ parse
+  ✔ reads a folder (0.4ms)
+  ✖ reads a symlink (1.1ms)
+✖ parse (1.9ms)
+✔ pack (0.2ms)
+✖ failing tests:
+
+test at test/pack.test.js:12:1
+✖ reads a symlink (1.1ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'link' !== 'file'
+  
+      at TestContext.<anonymous> (file:///app/test/pack.test.js:14:5)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+
+suite at test/pack.test.js:10:1
+✖ parse (1.9ms)
+
+test at test/net.test.js:3:1
+✖ retries once (2003.2ms)
+  Error: connect ECONNREFUSED 127.0.0.1:8080
+      at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+
+ℹ tests 4
+ℹ suites 1
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2411.2

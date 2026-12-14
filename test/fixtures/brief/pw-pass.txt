@@ -1,0 +1,5 @@
+Running 3 tests using 1 worker
+[1/3] [launchpad] › tests/tile.spec.mjs:3:5 › tile › shows the tile
+[2/3] [launchpad] › tests/git.spec.mjs:8:5 › git › clones the fixture repo
+[3/3] [launchpad] › tests/phone.spec.mjs:4:5 › phone › opens on a phone width
+  3 passed (42.1s)

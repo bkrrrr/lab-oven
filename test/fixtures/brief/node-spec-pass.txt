@@ -1,0 +1,49 @@
+oven › install
+oven › electron
+
+> lab-oven@0.2.12 test
+> node --test test/*.test.js
+
+✔ a passing run: its summary and the exit code with the log file, nothing else (4.889472ms)
+✔ everything fails: summary, each failure once with its location, the stack and the annotations gone, bounded (7.51381ms)
+✔ a run that did not start its server: the error outside the tests, and the last lines (1.099804ms)
+✔ the error among the last lines is not repeated above them (0.500094ms)
+✔ node --test: the summary and each failing test with its error and location; suites are not failures (1.664803ms)
+✔ plain npm failing: no test summary, so the last lines and the exit code (0.659274ms)
+✔ no output: only the exit code and the log file (0.194524ms)
+✔ an annotation without a title: its first message line is the title (0.533707ms)
+✔ --brief runs: the captured output's merged stream (the run's stderr with its stdout) (0.289612ms)
+✔ options before the command; the command keeps its own (5.999769ms)
+✔ quoting survives the oven's shell (3.339055ms)
+✔ durations and ages (0.87754ms)
+✔ containers are known by their labels (1.754086ms)
+✔ a folder goes as git would commit it: uncommitted files too, ignored output not (45.535672ms)
+✔ the project config is found upwards; its name without scope (1.148323ms)
+✔ the container's script: install at the workspace root, then the command in its folder (3.561581ms)
+✔ the server scripts are valid bash; lab-setup knows every step oven setup offers (29.842802ms)
+✔ detected: the npm workspace (members may be repos of their own), Playwright, Electron (49.32911ms)
+✔ a repo that is a workspace of its own inside a bigger one: the one installed here, its files once (37.725128ms)
+✔ a workspace root's command (npm test -w test): its members' Playwright and Electron count (2.732293ms)
+✔ Electron: no binary at install; a display only where there is none (8.098317ms)
+✔ oven agent: one block between markers, replaced on the next run, the rest kept (3.382886ms)
+✔ oven agent -g: into the global file of each agent installed, none of the others (1.800431ms)
+✔ a run ends with its oven run here: the watcher removes it when the session's input ends first (2530.088577ms)
+✔ how busy the oven is; --expose's name and port (1.120653ms)
+✔ the install tries once more on a network error, and npm install when the lockfile is out of step (19.28669ms)
+✔ a failed install stops the run; a version npm's cache does not know yet is asked of the registry (27.161848ms)
+✔ the network watchdog: reconnect first, then reboot, at most twice a day, never right after a boot (270.206693ms)
+✔ Playwright's image from package-lock.json when it is not installed here; --add and --quiet as options (7.163352ms)
+✔ --add: gitignored output as it is, a sibling repo as git would commit it, /app then the folder both are in (36.570085ms)
+✔ node_modules are kept per lockfile and unpacked next time; then the project's own install scripts run (549.495366ms)
+✔ a command that does not end: shortly before its timeout, what still runs (5006.630992ms)
+✔ --docker: the oven's Docker and the host's network for the run (1.513474ms)
+✔ deploy: the config's URLs must answer 2xx/3xx, the stack's own may answer 4xx (0.437479ms)
+✔ ci-tools: GitHub's own runner-image scripts, at a pinned release, in the order GitHub runs them (1076.033366ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9863.909758

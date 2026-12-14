@@ -27,15 +27,15 @@ export function ssh(host, script, options = {}) {
 		const child = spawn("ssh", [...base(host, { tty, compress }), script], {
 			stdio: [input ? "pipe" : tty ? "inherit" : "ignore", capture || plain ? "pipe" : "inherit", quiet ? "pipe" : plain ? "pipe" : "inherit"]
 		});
-		let stdout = "";
+		const chunks = []; // decoded at the end: a character split between two chunks stays whole
 		if (input) {
 			input.pipe(child.stdin);
 			child.stdin.on("error", () => {});
 		}
-		if (child.stdout) child.stdout.on("data", (d) => { if (capture) stdout += d; else process.stdout.write(stripAnsi(String(d))); });
+		if (child.stdout) child.stdout.on("data", (d) => { if (capture) chunks.push(d); else process.stdout.write(stripAnsi(String(d))); });
 		if (child.stderr && !quiet) child.stderr.on("data", (d) => process.stderr.write(plain ? stripAnsi(String(d)) : d));
 		child.on("error", reject);
-		child.on("close", (code, signal) => resolvePromise({ code: code ?? (signal ? 130 : 1), stdout }));
+		child.on("close", (code, signal) => resolvePromise({ code: code ?? (signal ? 130 : 1), stdout: Buffer.concat(chunks).toString("utf8") }));
 	});
 }
 
