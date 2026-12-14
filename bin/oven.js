@@ -36,7 +36,8 @@ Setting up an oven:
   oven setup user@server               builds it on an Ubuntu Server over ssh: LXD, the oven "dev" (Docker, Traefik,
                                        https://<name>.<domain>), a GitHub runner "ci"; then it becomes your oven
   oven setup [server] --only <step>    check (read-only), runner, traefik, key (your ssh key on the oven),
-                                       watchdog (reconnect or reboot when the network stalls), snapshot
+                                       watchdog (reconnect or reboot when the network stalls),
+                                       fan (an old Mac's fan follows the CPU temperature: mbpfan), snapshot
   oven setup --answers lab.env         answers from a file instead of questions · --here: on this machine (Ubuntu)
   oven server [folder]                 the setup scripts as files (also the installer for an old Mac laptop)
 

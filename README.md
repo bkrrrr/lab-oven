@@ -137,10 +137,11 @@ GitHub runner token, then builds:
   15 minutes after a boot. Past that limit (the router or the line is down) it only reconnects.
   `journalctl -t lab-watchdog` on the server shows what it did. Old laptops' Wi-Fi can stall while it still
   shows "connected", and with it the oven, whose network goes through it;
+- on an old Mac, fan control (mbpfan): without macOS the fan stays at its minimum however hot the CPU gets;
 - a `clean` snapshot of both, for `oven reset`.
 
 Then the oven is yours (config and your ssh key). Running it again repairs or completes a server.
-`--only check|runner|traefik|key|watchdog|snapshot` does one part, `--answers lab.env` answers from a file.
+`--only check|runner|traefik|key|watchdog|fan|snapshot` does one part, `--answers lab.env` answers from a file.
 
 An old Mac laptop as the server: `oven server` writes an installer that turns it into one.
 

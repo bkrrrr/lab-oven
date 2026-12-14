@@ -8,7 +8,7 @@
 #
 # Run on the server:  sudo bash lab-setup.sh [step]      (safe to re-run; finished parts are skipped)
 # Or from your Mac:   oven setup user@server [--only step]
-# Steps: all (default), check (read-only, no sudo needed), runner, traefik, key, snapshot.
+# Steps: all (default), check (read-only, no sudo needed), runner, traefik, key, watchdog, fan, snapshot.
 # Answers come from $LAB_ENV (default /opt/lab/lab.env; then it runs unattended), else it asks;
 # settings without secrets are kept in /opt/lab/lab.conf for the next run.
 set -euo pipefail
@@ -165,6 +165,22 @@ EOF
   /opt/lab/lab-watchdog.sh >/dev/null && echo "The router answers now; journalctl -t lab-watchdog shows what the watchdog does."
 }
 
+# ---- fan: an old Mac's fan (without macOS the SMC keeps it at its minimum, however hot the CPU gets) ----
+# mbpfan drives it from the CPU temperature (applesmc, coretemp). Only on Apple hardware; elsewhere nothing to do.
+# A hot CPU under hours of test runs is a suspect for the Wi-Fi stalls the watchdog catches.
+is_mac() { [ -d /sys/devices/platform/applesmc.768 ] || grep -qi '^apple' /sys/class/dmi/id/sys_vendor 2>/dev/null; }
+setup_fan() {
+  step "Fan control (mbpfan: the fan follows the CPU temperature)"
+  is_mac || { echo "Not a Mac: nothing to do."; return 0; }
+  printf 'applesmc\ncoretemp\n' > /etc/modules-load.d/lab-fan.conf
+  modprobe applesmc 2>/dev/null || true
+  modprobe coretemp 2>/dev/null || true
+  export DEBIAN_FRONTEND=noninteractive
+  dpkg -s mbpfan >/dev/null 2>&1 || { apt-get update -q >/dev/null && apt-get -yq install mbpfan >/dev/null; }
+  systemctl enable --now mbpfan >/dev/null
+  echo "mbpfan $(systemctl is-active mbpfan); fan at $(cat /sys/devices/platform/applesmc.768/fan1_input 2>/dev/null || echo '?') rpm"
+}
+
 # ---- check: what is there (read-only; the lxd group is enough) ------------------
 check() {
   local ok=0
@@ -180,6 +196,7 @@ check() {
   say "$(traefik_configured && echo yes || echo no)" "Traefik configured in dev ${DOMAIN:-}"
   say "$(exists dev && lxc exec dev -- sh -c 'docker ps --filter ancestor=traefik:v3 -q | grep -q .' 2>/dev/null && echo yes || echo no)" "Traefik running"
   say "$(systemctl is-active lab-watchdog.timer >/dev/null 2>&1 && echo yes || echo no)" "network watchdog (lab-watchdog.timer)"
+  if is_mac; then say "$(systemctl is-active mbpfan >/dev/null 2>&1 && echo yes || echo no)" "fan control (mbpfan)"; fi
   for c in ci dev; do
     say "$(exists $c && lxc query "/1.0/instances/$c/snapshots" 2>/dev/null | grep -q '/clean"' && echo yes || echo no)" "snapshot $c/clean"
   done
@@ -379,6 +396,7 @@ case "$STEP" in
     setup_dev
     setup_traefik keep
     setup_watchdog
+    setup_fan
     take_snapshots
     cat <<EOF
 
@@ -394,5 +412,6 @@ EOF
   traefik)  ask DOMAIN "Domain of the apps"; keep_settings; setup_traefik ask ;;
   snapshot) take_snapshots ;;
   watchdog) setup_watchdog ;;
-  *)        echo "Unknown step '$STEP' (all, check, runner, traefik, key, watchdog, snapshot)"; exit 2 ;;
+  fan)      setup_fan ;;
+  *)        echo "Unknown step '$STEP' (all, check, runner, traefik, key, watchdog, fan, snapshot)"; exit 2 ;;
 esac
