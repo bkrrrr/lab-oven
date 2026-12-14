@@ -1,0 +1,208 @@
+testenv · building the tile from ../ui (TESTENV_APPS=local)
+testenv · system.json: 6 apps, 2 from git
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (7 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (14 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (21 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (28 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (35 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (42 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (49 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (56 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (63 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (70 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (77 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (84 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (91 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (98 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (105 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (112 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (119 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (126 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (133 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (140 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (147 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (154 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (161 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (168 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (175 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (182 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (189 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (196 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (203 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (210 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (217 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (224 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (231 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (238 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (245 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (252 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (259 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (266 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (273 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (280 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (287 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (294 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (301 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (308 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (315 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (322 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (329 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (336 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (343 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (350 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (357 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (364 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (371 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (378 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (385 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (392 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (399 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (406 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (413 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (420 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (427 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (434 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (441 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (448 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (455 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (462 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (469 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (476 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (483 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (490 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (497 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (504 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (511 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (518 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (525 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (532 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (539 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (546 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (553 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (560 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (567 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (574 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (581 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (588 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (595 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (602 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (609 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (616 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (623 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (630 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (637 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (644 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (651 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (658 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (665 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (672 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (679 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (686 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (693 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (700 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (707 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (714 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (721 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (728 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (735 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (742 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (749 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (756 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (763 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (770 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (777 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (784 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (791 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (798 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (805 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (812 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (819 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (826 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (833 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (840 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (847 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (854 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (861 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (868 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (875 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (882 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (889 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (896 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (903 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (910 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (917 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (924 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (931 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (938 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (945 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (952 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (959 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (966 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (973 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (980 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (987 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (994 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (1001 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (1008 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (1015 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (1022 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (1029 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (1036 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (1043 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (1050 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (1057 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (1064 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (1071 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (1078 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 5 loaded (1085 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 0 loaded (1092 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 1 loaded (1099 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 2 loaded (1106 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 3 loaded (1113 ms)
+launchpad  | [info] 1970-01-01T00:00:00.000Z app 4 loaded (1120 ms)
+Error: Process from config.webServer was not able to start. Exit code: 1
+launchpad  | [warn] flushed after the error: connection 1 closed
+launchpad  | [warn] flushed after the error: connection 2 closed
+launchpad  | [warn] flushed after the error: connection 3 closed
+launchpad  | [warn] flushed after the error: connection 4 closed
+launchpad  | [warn] flushed after the error: connection 5 closed
+launchpad  | [warn] flushed after the error: connection 6 closed
+launchpad  | [warn] flushed after the error: connection 7 closed
+launchpad  | [warn] flushed after the error: connection 8 closed
+launchpad  | [warn] flushed after the error: connection 9 closed
+launchpad  | [warn] flushed after the error: connection 10 closed
+launchpad  | [warn] flushed after the error: connection 11 closed
+launchpad  | [warn] flushed after the error: connection 12 closed
+launchpad  | [warn] flushed after the error: connection 13 closed
+launchpad  | [warn] flushed after the error: connection 14 closed
+launchpad  | [warn] flushed after the error: connection 15 closed
+launchpad  | [warn] flushed after the error: connection 16 closed
+launchpad  | [warn] flushed after the error: connection 17 closed
+launchpad  | [warn] flushed after the error: connection 18 closed
+launchpad  | [warn] flushed after the error: connection 19 closed
+launchpad  | [warn] flushed after the error: connection 20 closed
+launchpad  | [warn] flushed after the error: connection 21 closed
+launchpad  | [warn] flushed after the error: connection 22 closed
+launchpad  | [warn] flushed after the error: connection 23 closed
+launchpad  | [warn] flushed after the error: connection 24 closed
+launchpad  | [warn] flushed after the error: connection 25 closed
+launchpad  | [warn] flushed after the error: connection 26 closed
+launchpad  | [warn] flushed after the error: connection 27 closed
+launchpad  | [warn] flushed after the error: connection 28 closed
+launchpad  | [warn] flushed after the error: connection 29 closed
+launchpad  | [warn] flushed after the error: connection 30 closed
+launchpad  | [warn] flushed after the error: connection 31 closed
+launchpad  | [warn] flushed after the error: connection 32 closed
+launchpad  | [warn] flushed after the error: connection 33 closed
+launchpad  | [warn] flushed after the error: connection 34 closed
+launchpad  | [warn] flushed after the error: connection 35 closed
+launchpad  | [warn] flushed after the error: connection 36 closed
+launchpad  | [warn] flushed after the error: connection 37 closed
+launchpad  | [warn] flushed after the error: connection 38 closed
+launchpad  | [warn] flushed after the error: connection 39 closed
+launchpad  | [warn] flushed after the error: connection 40 closed
+launchpad  | [warn] flushed after the error: connection 41 closed
+launchpad  | [warn] flushed after the error: connection 42 closed
+launchpad  | [warn] flushed after the error: connection 43 closed
+launchpad  | [warn] flushed after the error: connection 44 closed
+launchpad  | [warn] flushed after the error: connection 45 closed

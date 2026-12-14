@@ -1,0 +1,64 @@
+npm http fetch GET 200 https://registry.npmjs.org/pkg-1 3ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-2 6ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-3 9ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-4 12ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-5 15ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-6 18ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-7 21ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-8 24ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-9 27ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-10 30ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-11 33ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-12 36ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-13 39ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-14 42ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-15 45ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-16 48ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-17 51ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-18 54ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-19 57ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-20 60ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-21 63ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-22 66ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-23 69ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-24 72ms
+npm http fetch GET 200 https://registry.npmjs.org/pkg-25 75ms
+
+> lab-oven@0.2.13 test
+> node --test test/*.test.js
+
+ok 1 - step 1
+ok 2 - step 2
+ok 3 - step 3
+ok 4 - step 4
+ok 5 - step 5
+ok 6 - step 6
+ok 7 - step 7
+ok 8 - step 8
+ok 9 - step 9
+ok 10 - step 10
+ok 11 - step 11
+ok 12 - step 12
+ok 13 - step 13
+ok 14 - step 14
+ok 15 - step 15
+ok 16 - step 16
+ok 17 - step 17
+ok 18 - step 18
+ok 19 - step 19
+ok 20 - step 20
+ok 21 - step 21
+ok 22 - step 22
+ok 23 - step 23
+ok 24 - step 24
+ok 25 - step 25
+ok 26 - step 26
+ok 27 - step 27
+ok 28 - step 28
+ok 29 - step 29
+ok 30 - step 30
+npm error code 1
+npm error path /app
+npm error command failed
+npm error command sh -c node --test
+

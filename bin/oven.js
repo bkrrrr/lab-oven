@@ -13,7 +13,8 @@ const HELP = `oven ${version}: put your project in the oven: your own Linux mach
 
   oven run [options] [--] <command>     this folder in a fresh container on the oven; exit code kept, removed afterwards.
                                         oven run npm test: npm, on the oven. The npm workspace, Playwright's image and
-                                        Electron are found by themselves; test-results etc. come back here
+                                        Electron are found by themselves; test-results etc. come back here.
+                                        A run of minutes: in the background; its exit code comes when it ends
   oven up <name>[:port] [-- command]    an app at https://<name>.<domain> (default: npm start, port 3000), from the
                                         npm workspace as oven run (--folder: only this folder); waits until it listens
                                         and shows its last lines if it does not (--wait 5m, --no-wait)
@@ -55,9 +56,11 @@ Options of run:
   --keep                           leave the container (oven sh, oven debug; oven clean removes it)
   --expose <name>[:port]           https://<name>.<domain> to the run's port while it runs (PORT is set; default 3000)
   --xvfb  --electron               a virtual display; Electron unpacked so it starts on old CPUs
-  --docker                         the oven's Docker in the run (docker build/run, compose), on the host's network:
-                                   containers it starts are at localhost, as on a CI runner (your own projects only)
-  --env K=V  --timeout 60m
+  --brief                          for agents: the summary and each failure (title, location, first error lines), at most
+                                   ~25 KB; the full output is in .oven/runs/<id>/output.log, named on the last line with the exit code
+  --docker                         only when the run starts containers itself (docker build/run, compose): the oven's Docker
+                                   in the run, on the host's network, so a container it starts is at localhost (your own projects only)
+  --env K=V  --timeout 60m         the timeout is 60m unless the oven says otherwise: usually right, leave it out
 
 More: https://github.com/bkrrrr/lab-oven`;
 

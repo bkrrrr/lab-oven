@@ -15,6 +15,7 @@ Needs Node 26, `ssh` and `tar`. The oven needs Docker and Traefik; `oven setup` 
 
 ```sh
 oven run npm test                  # any npm script: oven run npm run e2e
+oven run --brief npm test          # for coding agents: the summary and each failure; the full output in .oven/runs/
 oven up shop                       # npm start at https://shop.<domain>, once it listens
 oven up shop:5173 -- npm run dev -- --host
 oven down shop
@@ -63,11 +64,12 @@ here and on the oven. Apps listen on `0.0.0.0` and `$PORT`.
 | `--no-cache` | `npm ci` even when node_modules for this lockfile are kept |
 | `-q`, `--quiet` | only the command's output, no `oven ›` lines (for `\| grep`) |
 | `--install auto\|none\|"<cmd>"` | auto: `npm ci`, else `npm install` |
+| `--brief` | for coding agents: the summary and each failure (title, location, first error lines), at most ~25 KB. The whole output goes to `.oven/runs/<id>/output.log`, named on the last line with the exit code (which is oven's own) |
 | `--get <path>` | copy something else out of the container (into `.oven/runs/<id>/`) |
 | `--keep` | keep the container for `oven sh` and `oven debug` |
 | `--expose <name>[:port]` | `https://<name>.<domain>` to the run's port while it runs (a server inside the run, for a phone) |
-| `--env K=V`, `--timeout 20m`, `--xvfb`, `--electron` | |
-| `--docker` | the oven's Docker in the run (its socket, its `docker` CLI with buildx and compose), on the host's network: a container the run starts is at `localhost`, and reaches the run's servers there, as on a CI runner. Bind mounts name the host's paths. The run controls the oven's Docker: for your own projects only; not with `--expose` |
+| `--env K=V`, `--timeout 2h`, `--xvfb`, `--electron` | `--timeout` defaults to 60m (`timeout` in the oven's config): usually right |
+| `--docker` | only when the run starts containers itself (`docker build`/`run`, compose): the oven's Docker in the run (its socket, its `docker` CLI with buildx and compose), on the host's network, so a container the run starts is at `localhost`, as on a CI runner. Bind mounts name the host's paths. The run controls the oven's Docker: for your own projects only; not with `--expose` |
 
 ## The oven
 
@@ -112,9 +114,12 @@ Code, Codex, Gemini CLI; AGENTS.md itself has no global place). `--print` only s
 ```md
 ## Oven
 Run tests and servers with oven, not here. oven sends this project (uncommitted changes too) to a fresh
-container on the oven, streams the output and keeps the exit code.
-- `oven run npm test`, `oven run npm run <script>`: npm on the oven; test-results etc. come back here
-- `oven up <name>[:port] -- <command>`: an app at https://<name>.<domain>; `oven down <name>` removes it
+container on the oven and keeps the exit code: do not redirect its output or echo $?.
+- `oven run --brief npm test`, `oven run --brief npm run <script>`: npm on the oven. --brief prints the summary and each failure; the full output goes to the file named on its last line (.oven/runs/<id>/output.log)
+- Add `--docker` only when the run starts containers itself. Leave `--timeout` out (60m is right). A run of minutes: in the background, and read its report when it ends.
+- A test framework's own report comes back here too (Playwright: test-results/results.json): read it for the details of a failure.
+- `oven up <name>[:port] -- <command>`: an app at https://<name>.dev.example.com, returns once it listens; `oven down <name>` removes it
+- `oven run --expose <name>[:port] -- <command>`: a server inside a run at https://<name>.dev.example.com while it runs
 - `oven logs <name>`, `oven debug <name>` when something is wrong; `oven status`, `oven clean`
 Apps listen on 0.0.0.0 and $PORT. A test that needs a server starts it itself (Playwright's webServer).
 ```
