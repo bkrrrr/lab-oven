@@ -67,7 +67,7 @@ function deps(dir) {
 
 /**
  * What to send and how to run, for a command in `dir`.
- * @returns {{ root: string, files?: string[], cwd: string, installAt: string, workspace: string|null, playwright: boolean, electron: boolean }}
+ * @returns {{ root: string, files?: string[], cwd: string, installAt: string, workspace: string|null, playwright: boolean, electron: boolean, ui5: boolean }}
  */
 export function detect(dir, { folderOnly = false } = {}) {
 	// a workspace root's command may run any of its members' scripts (npm test -w test): their dependencies count
@@ -76,13 +76,15 @@ export function detect(dir, { folderOnly = false } = {}) {
 	const uses = (names) => sets.some((d) => names.some((n) => d.has(n)));
 	const found = {
 		playwright: uses(["playwright", "@playwright/test", "playwright-core"]),
-		electron: uses(["electron"])
+		electron: uses(["electron"]),
+		ui5: uses(["@ui5/cli"])
 	};
 	const ws = folderOnly ? null : findWorkspace(dir);
 	if (!ws) return { ...found, root: dir, cwd: ".", installAt: ".", workspace: null };
 	// Electron installed by any member is in the one node_modules, and a test here may start it (a test package
 	// next to the app's): it is unpacked whoever asks for it
 	found.electron ||= ws.members.some((m) => deps(m).has("electron"));
+	found.ui5 ||= ws.members.some((m) => deps(m).has("@ui5/cli"));
 	return { ...found, root: ws.root, files: workspaceFiles(ws), cwd: relative(ws.root, dir), installAt: ".", workspace: ws.root };
 }
 

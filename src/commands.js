@@ -33,7 +33,7 @@ export async function run(opts, args) {
 	const image = pickImage(opts.image, found, cwd, oven);
 	const spec = {
 		command: shellLine(args), image, install: opts.install ?? "auto", cache: opts["no-cache"] ? "" : image, quiet,
-		xvfb: opts.xvfb ?? (electron ? "auto" : false), electron, env: envOf(opts.env), get: opts.get, keep: opts.keep, expose: opts.expose,
+		xvfb: opts.xvfb ?? (electron ? "auto" : false), electron, ui5: found.ui5, env: envOf(opts.env), get: opts.get, keep: opts.keep, expose: opts.expose,
 		docker: Boolean(opts.docker), brief: Boolean(opts.brief), results: RESULTS, here: cwd,
 		timeout: duration(opts.timeout ?? oven.timeout), project: projectName(project.dir), out: join(project.dir, ".oven", "runs")
 	};
@@ -344,7 +344,7 @@ export async function clean(opts) {
 	// installing from them right now
 	const busy = list.some((c) => c.kind === "run" && c.running && !go.includes(c));
 	console.log(`Then: unused images${opts.all ? " (also tagged ones unused for a week)" : " (untagged)"}, build cache older than a week, unused anonymous volumes`
-		+ `${busy ? "; the npm cache and the kept node_modules stay (a run is using them)" : ", the npm cache and the kept node_modules (the next install downloads again)"}.`);
+		+ `${busy ? "; the npm cache, the kept node_modules and UI5 libraries stay (a run is using them)" : ", the npm cache, the kept node_modules and UI5 libraries (the next run downloads again)"}.`);
 	if (opts["dry-run"]) return 0;
 	if (!(await confirm("Clean up?", opts.yes))) return 1;
 	const script = [
@@ -352,7 +352,8 @@ export async function clean(opts) {
 		...stacks.map((s) => `(cd ${STACKS}/${s} 2>/dev/null && docker compose -p ${q(s)} down) || docker rm -fv $(docker ps -aq --filter label=com.docker.compose.project=${s}) >/dev/null`),
 		...prune.map((p) => `${p} | grep -i 'total reclaimed' || true`),
 		busy ? "" : `docker volume inspect oven-npm >/dev/null 2>&1 && docker run --rm -v oven-npm:/npm ${q(oven.image)} sh -c 'echo "npm cache: $(du -sh /npm | cut -f1) freed"; rm -rf /npm/_cacache /npm/_npx /npm/_logs' || true`,
-		busy ? "" : `docker volume inspect oven-modules >/dev/null 2>&1 && docker run --rm -v oven-modules:/m ${q(oven.image)} sh -c 'echo "kept node_modules: $(du -sh /m | cut -f1) freed"; find /m -mindepth 1 -delete' || true`
+		busy ? "" : `docker volume inspect oven-modules >/dev/null 2>&1 && docker run --rm -v oven-modules:/m ${q(oven.image)} sh -c 'echo "kept node_modules: $(du -sh /m | cut -f1) freed"; find /m -mindepth 1 -delete' || true`,
+		busy ? "" : `docker volume inspect oven-ui5 >/dev/null 2>&1 && docker run --rm -v oven-ui5:/m ${q(oven.image)} sh -c 'echo "UI5 libraries: $(du -sh /m | cut -f1) freed"; find /m -mindepth 1 -delete' || true`
 	].filter(Boolean).join("\n");
 	const { code } = await ssh(oven.host, script);
 	if (code === 0) ok(`${go.length} containers${stacks.length ? `, ${stacks.length} stacks` : ""} removed`);
