@@ -224,7 +224,7 @@ export const DOCKER = ["--network host", "-v /var/run/docker.sock:/var/run/docke
  * Runs on the oven.
  * @param {object} oven  the oven config
  * @param {{ root: string, files?: string[], command: string, cwd?: string, installAt?: string, install?: string, image: string,
- *   electron?: boolean, xvfb?: boolean|"auto", env?: Record<string, string>, get?: string[], expose?: string,
+ *   electron?: boolean, ui5?: boolean, xvfb?: boolean|"auto", env?: Record<string, string>, get?: string[], expose?: string,
  *   keep?: boolean, results?: string[], here?: string, timeout: number, project: string, out: string,
  *   cache?: string, quiet?: boolean, docker?: boolean }} spec  cache: the image's name, to keep node_modules (installStep);
  *   docker: the oven's Docker for the run (DOCKER below)
@@ -247,7 +247,9 @@ export async function runOnOven(oven, spec) {
 			"oven.kind": "run", "oven.project": spec.project, "oven.timeout": String(spec.timeout),
 			...(exposed ? traefikLabels(exposed.name, oven.domain, exposed.port) : {})
 		}), env,
-		"-v oven-npm:/root/.npm", spec.cache ? `-v oven-modules:${MODULES}` : "", spec.electron ? "-v oven-electron:/root/.cache/electron" : "", "-v /app", "-w /app",
+		"-v oven-npm:/root/.npm", spec.cache ? `-v oven-modules:${MODULES}` : "", spec.electron ? "-v oven-electron:/root/.cache/electron" : "",
+		spec.ui5 ? "-v oven-ui5:/root/.ui5" : "", // the UI5 CLI's framework libraries: each build would download them again
+		"-v /app", "-w /app",
 		q(spec.image), "sh -c", q(WRAP), "oven", String(spec.timeout), q(innerScript(spec))
 	].filter(Boolean).join(" ");
 	const later = spec.get?.length || spec.results?.length; // files to copy out first

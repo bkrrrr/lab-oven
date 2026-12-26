@@ -171,10 +171,12 @@ test("a workspace root's command (npm test -w test): its members' Playwright and
 		write("package.json", { private: true, workspaces: ["core", "test", "desktop"] });
 		write("core/package.json");
 		write("test/package.json", { devDependencies: { "@playwright/test": "1.64.1" } });
-		write("desktop/package.json", { devDependencies: { electron: "41.0.0" } });
+		write("desktop/package.json", { devDependencies: { electron: "41.0.0", "@ui5/cli": "4.0.0" } });
 		const at = detect(root, { folderOnly: true });
 		assert.equal(at.playwright, true);
 		assert.equal(at.electron, true);
+		assert.equal(at.ui5, true);
+		assert.equal(detect(join(root, "core"), { folderOnly: true }).ui5, false);
 		assert.equal(detect(join(root, "core"), { folderOnly: true }).playwright, false, "a member: its own only");
 	} finally {
 		rmSync(root, { recursive: true, force: true });
