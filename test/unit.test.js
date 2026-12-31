@@ -191,6 +191,10 @@ test("Electron: no binary at install; a display only where there is none", () =>
 	const s = innerScript({ command: "npm test", xvfb: "auto" });
 	assert.match(s, /if \[ -z "\$DISPLAY" \] && command -v xvfb-run/);
 	assert.equal(spawnSync("bash", ["-n", "-c", s]).status, 0);
+	const electron = innerScript({ command: "npm test", electron: true });
+	assert.match(electron, /command -v python3 .*else\n\s*command -v unzip/, "an image without Python");
+	assert.match(electron, /-name "electron-v\$v-linux-x64\.zip"/, "the cache keeps the versions before");
+	assert.equal(spawnSync("bash", ["-n", "-c", electron]).status, 0);
 });
 
 test("oven agent: one block between markers, replaced on the next run, the rest kept", async () => {

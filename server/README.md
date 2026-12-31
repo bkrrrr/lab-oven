@@ -56,4 +56,4 @@ On any Ubuntu Server instead: from your laptop `oven setup user@server` (nothing
 | dev unreachable from the server itself | ipvlan never lets host and container talk | expected; test from another device |
 | OVH `Invalid signature` | the secret copied incompletely | a new key; check its 32 characters |
 | Works in Safari, not in Chrome | Chrome's secure DNS skips the router | a public A record, or secure DNS off |
-| Electron crashes unpacking itself | an old CPU without AVX2 (Node 26's unzip) | oven's `--electron` unpacks it with Python |
+| Electron crashes unpacking itself | an old CPU without AVX2 (Node 26's unzip) | oven's `--electron` unpacks it with Python or unzip |
