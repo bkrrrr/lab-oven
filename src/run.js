@@ -128,13 +128,23 @@ for (const [key, p] of Object.entries(lock)) {
 	}
 }`;
 
-// Electron's own unzip (Node 26's) dies on a CPU without AVX2, as old servers have: its zip unpacked with Python
+// Electron's own unzip (Node 26's) dies on a CPU without AVX2, as old servers have: its zip unpacked with Python,
+// or with unzip where the image has no Python (Playwright's since 1.66)
 const ELECTRON = `d=$(node -p "require('path').dirname(require.resolve('electron/package.json'))" 2>/dev/null) || d=
 if [ -n "$d" ]; then
 	echo 'oven › electron' >&2
 	node "$d/install.js" >/dev/null 2>&1 || true
-	z=$(find /root/.cache/electron -name 'electron-v*-linux-x64.zip' 2>/dev/null | head -1)
-	if [ -n "$z" ]; then rm -rf "$d/dist"; python3 -m zipfile -e "$z" "$d/dist"; chmod +x "$d/dist/electron" "$d/dist/chrome_crashpad_handler" 2>/dev/null || true; printf electron > "$d/path.txt"; fi
+	v=$(node -p "require('$d/package.json').version")
+	z=$(find /root/.cache/electron -name "electron-v$v-linux-x64.zip" 2>/dev/null | head -1)
+	if [ -n "$z" ]; then
+		rm -rf "$d/dist"
+		if command -v python3 >/dev/null; then python3 -m zipfile -e "$z" "$d/dist"; else
+			command -v unzip >/dev/null || { apt-get update -qq && apt-get install -qqy --no-install-recommends unzip; } >/dev/null 2>&1
+			unzip -q "$z" -d "$d/dist"
+		fi
+		chmod +x "$d/dist/electron" "$d/dist/chrome_crashpad_handler" 2>/dev/null || true
+		printf electron > "$d/path.txt"
+	fi
 fi`;
 
 /**
