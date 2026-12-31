@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+// Stands in for ssh in the tests: notes each script in $FAKE_LOG and answers from the rules in $FAKE_RULES,
+// [{ match, out, err, code, tar }], first match first; { once: true } answers one time only. Runs nothing.
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+
+const { FAKE_LOG, FAKE_RULES } = process.env, script = process.argv.slice(2).join(" ");
+const rules = JSON.parse(readFileSync(FAKE_RULES, "utf8"));
+const at = rules.findIndex(({ match }) => new RegExp(match, "s").test(script)), rule = rules[at] ?? {};
+if (rule.once) writeFileSync(FAKE_RULES, JSON.stringify(rules.filter((_, i) => i !== at)));
+
+let received = 0;
+if (/docker cp - |tar -x\n/.test(script)) for await (const chunk of process.stdin) received += chunk.length;
+appendFileSync(FAKE_LOG, `${JSON.stringify({ script, received })}\n`);
+if (rule.tar) process.stdout.write(spawnSync("tar", ["-C", rule.tar, "-cf", "-", "."]).stdout);
+process.stdout.write(rule.out ?? "");
+process.stderr.write(rule.err ?? "");
+process.exitCode = rule.code ?? 0;
